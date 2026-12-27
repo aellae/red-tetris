@@ -47,7 +47,7 @@ test('the host role passes on, before and during a game', async ({ join }) => {
   await expect(cow.getByText('Waiting for duck')).toBeVisible()
 
   await duck.close()
-  await expect(pig.getByRole('button', { name: 'Start' })).toBeVisible()
+  await expect(pig.getByText('Choose a mode')).toBeVisible()
   await start('classic', pig, cat, cow)
 
   await pig.close()

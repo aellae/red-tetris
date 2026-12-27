@@ -5,6 +5,9 @@ const PHONE = { width: 375, height: 667 }
 test('the game can be played on a phone, without scrolling', async ({ join, browserName }) => {
   test.skip(browserName === 'firefox', 'Playwright cannot emulate a phone in Firefox')
   const page = await join('duck', { viewport: PHONE, hasTouch: true, isMobile: true })
+  for (const name of [/Classic/, /Towers/]) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+  }
   for (const mode of ['classic', 'towers'] as const) {
     await start(mode, page)
     const field = mode === 'towers' ? tower(page) : board(page)

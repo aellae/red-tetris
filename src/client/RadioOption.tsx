@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import styles from './RadioOption.module.css'
 
 type Props = Readonly<{
@@ -6,20 +5,11 @@ type Props = Readonly<{
   group: string
   name: string
   description: string
-  /** Shown after the text. */
-  picture?: ReactNode
   isChecked: boolean
   onPick: () => void
 }>
 
-export const RadioOption = ({
-  group,
-  name,
-  description,
-  picture,
-  isChecked,
-  onPick,
-}: Props) => (
+export const RadioOption = ({ group, name, description, isChecked, onPick }: Props) => (
   <label className={styles.option}>
     <input type="radio" name={group} checked={isChecked} onChange={onPick} />
     <span>
@@ -27,6 +17,5 @@ export const RadioOption = ({
       <br />
       {description}
     </span>
-    {picture}
   </label>
 )

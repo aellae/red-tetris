@@ -1,6 +1,7 @@
 import styles from './Field.module.css'
 import { Pile } from './Pile.tsx'
 import { Squares } from './Squares.tsx'
+import { StartButton } from './StartButton.tsx'
 import { useAppSelector } from './store.ts'
 import { TouchControls } from './TouchControls.tsx'
 import { useControls } from './useControls.ts'
@@ -26,6 +27,7 @@ export const Field = () => {
             <Pile side="left" />
           </div>
         )}
+        <StartButton />
       </div>
       <div className={styles.side}>
         <div className={styles.box}>

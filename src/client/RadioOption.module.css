@@ -1,6 +1,6 @@
 .option {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   gap: 0.5rem;
   align-items: start;
   font-size: 0.85rem;

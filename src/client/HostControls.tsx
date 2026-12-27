@@ -1,38 +1,24 @@
-import { useState } from 'react'
-import { GAME_MODES, type GameMode } from '../shared/protocol.ts'
-import { startGame } from './actions.ts'
+import type { GameMode } from '../shared/protocol.ts'
 import cardStyles from './Card.module.css'
-import styles from './HostControls.module.css'
 import { ModeBadge } from './ModeBadge.tsx'
 import { MODE_TEXTS } from './modes.ts'
-import { RadioOption } from './RadioOption.tsx'
+import { modePicked } from './roomSlice.ts'
 import { useAppDispatch } from './store.ts'
 
-type Props = Readonly<{ lastMode: GameMode; isRestart: boolean }>
-
-/** Lets the host pick a mode and start. The choice is only sent when the round starts. */
-export const HostControls = ({ lastMode, isRestart }: Props) => {
+/** Shows the host the mode they picked, and lets them go back to the modes. */
+export const HostControls = ({ mode }: { mode: GameMode }) => {
   const dispatch = useAppDispatch()
-  const [mode, setMode] = useState(lastMode)
 
   return (
     <>
-      <fieldset className={`${cardStyles.card} ${styles.modes}`}>
-        <legend>Mode</legend>
-        {GAME_MODES.map((option) => (
-          <RadioOption
-            key={option}
-            group="mode"
-            {...MODE_TEXTS[option]}
-            picture={<ModeBadge mode={option} />}
-            isChecked={option === mode}
-            onPick={() => setMode(option)}
-          />
-        ))}
-      </fieldset>
-      <button type="button" onClick={() => dispatch(startGame(mode))}>
-        {isRestart ? 'Play again' : 'Start'}
+      <button type="button" onClick={() => dispatch(modePicked(null))}>
+        <span aria-hidden="true">← </span>Change mode
       </button>
+      <section className={cardStyles.card} aria-labelledby="mode">
+        <h3 id="mode">{MODE_TEXTS[mode].name}</h3>
+        <ModeBadge mode={mode} />
+        <p>{MODE_TEXTS[mode].description}</p>
+      </section>
     </>
   )
 }

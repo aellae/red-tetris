@@ -368,27 +368,57 @@ describe('joining', () => {
 
 describe('lobby', () => {
   it('lists the players and lets the host start', () => {
-    const { socket } = renderJoined('/pond/duck')
+    const { socket, receive } = renderJoined('/pond/duck')
+    receive('game:state', gameState({ piece: null, nextKind: null }))
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'duck (host) (you)',
       'pig',
     ])
+    fireEvent.click(screen.getByRole('button', { name: /Classic/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(socket.emit).toHaveBeenLastCalledWith('game:start', 'classic')
   })
 
   it('starts in the mode the host picked, and offers it again next time', () => {
     const { socket, receive } = renderJoined('/pond/duck')
-    fireEvent.click(screen.getByRole('radio', { name: /Invisible/ }))
+    receive('game:state', gameState({ piece: null, nextKind: null }))
+    fireEvent.click(screen.getByRole('button', { name: /Invisible/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(socket.emit).toHaveBeenLastCalledWith('game:start', 'invisible')
 
     receive('room:state', roomState({ isRunning: true, mode: 'invisible' }))
     expect(screen.getByText('Mode: Invisible')).toBeInTheDocument()
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change mode' })).not.toBeInTheDocument()
 
     receive('room:state', roomState({ mode: 'invisible' }))
-    expect(screen.getByRole('radio', { name: /Invisible/ })).toBeChecked()
+    expect(screen.getByRole('heading', { name: 'Invisible' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(socket.emit).toHaveBeenLastCalledWith('game:start', 'invisible')
+  })
+
+  it('shows the host the modes instead of the board, and again after going back', () => {
+    const { receive } = renderJoined('/pond/duck')
+    receive('game:state', { board: createBoard(), piece: null, nextKind: 'I', score: 0 })
+    const board = () => screen.queryByRole('img', { name: 'Your board' })
+    const players = () => screen.queryByRole('list', { name: 'Players' })
+    expect(board()).not.toBeInTheDocument()
+    expect(players()).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Classic/ }))
+    expect(board()).toBeInTheDocument()
+    expect(players()).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change mode' }))
+    expect(board()).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Towers/ })).toBeInTheDocument()
+  })
+
+  it('lets a player who becomes host choose a mode', () => {
+    const { receive } = renderJoined('/pond/pig')
+    expect(screen.queryByText('Choose a mode')).not.toBeInTheDocument()
+    receive('room:state', roomState({ host: 'pig' }))
+    expect(screen.getByText('Choose a mode')).toBeInTheDocument()
   })
 
   it('gives each player a different animal', () => {
@@ -400,7 +430,7 @@ describe('lobby', () => {
   })
 
   it('fills the empty board with animals until the first round starts', () => {
-    const { receive } = renderJoined('/pond/duck')
+    const { receive } = renderJoined('/pond/pig')
     receive('game:state', gameState({ piece: null, nextKind: null }))
     const pile = () =>
       screen.getByRole('img', { name: 'Your board' }).parentElement!.querySelectorAll('img')
@@ -462,6 +492,7 @@ describe('lobby', () => {
 
   it('shows the result until the next round starts', () => {
     const { receive } = renderJoined('/pond/duck', { isRunning: true })
+    receive('game:state', gameState({ piece: null, nextKind: null }))
     receive('room:state', roomState())
     receive('game:over', { winner: 'pig', seconds: null })
     expect(screen.getByText('pig wins!')).toBeInTheDocument()
@@ -787,6 +818,13 @@ describe('towers mode', () => {
     expect(screen.getByText('Holding!')).toBeInTheDocument()
   })
 
+  it('lets the host start from the middle of the tower field', () => {
+    const { socket, receive } = renderTowers()
+    receive('room:state', roomState({ mode: 'towers' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(socket.emit).toHaveBeenLastCalledWith('game:start', 'towers')
+  })
+
   it("shows the winner's time", () => {
     const { receive } = renderTowers()
     receive('room:state', roomState({ mode: 'towers' }))
@@ -796,7 +834,7 @@ describe('towers mode', () => {
   })
 
   it('shows an empty platform to a player who was not in the last round', () => {
-    const { receive } = renderJoined('/pond/duck', { mode: 'towers' })
+    const { receive } = renderJoined('/pond/pig', { mode: 'towers' })
     receive('tower:state', null)
     expect(animals('Your tower')).toEqual([])
   })

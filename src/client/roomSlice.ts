@@ -1,5 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit'
-import type { GameResult, JoinRefusal, JoinRequest, RoomState } from '../shared/protocol.ts'
+import type { GameMode, GameResult, JoinRefusal, JoinRequest, RoomState } from '../shared/protocol.ts'
 
 type State = Readonly<{
   /** The room and name from the URL, or null outside a room. */
@@ -13,6 +13,8 @@ type State = Readonly<{
   room: RoomState | null
   /** How the last round ended, until the next one starts. */
   result: GameResult | null
+  /** What this player would start as host. Null while they are choosing. */
+  nextMode: GameMode | null
 }>
 
 const initialState: State = {
@@ -23,6 +25,7 @@ const initialState: State = {
   wasJoined: false,
   room: null,
   result: null,
+  nextMode: null,
 }
 
 const roomSlice = createSlice({
@@ -49,14 +52,28 @@ const roomSlice = createSlice({
       request: state.request && { ...state.request, isPublic: payload.isPublic },
       room: payload,
       result: payload.isRunning ? null : state.result,
+      // After a round, the host is offered the same mode again.
+      nextMode: payload.isRunning ? payload.mode : state.nextMode,
     }),
     gameOver: (state, { payload }: PayloadAction<GameResult>): State => ({
       ...state,
       result: payload,
     }),
+    modePicked: (state, { payload }: PayloadAction<GameMode | null>): State => ({
+      ...state,
+      nextMode: payload,
+    }),
   },
 })
 
-export const { entered, left, joined, refused, connectionLost, roomUpdated, gameOver } =
-  roomSlice.actions
+export const {
+  entered,
+  left,
+  joined,
+  refused,
+  connectionLost,
+  roomUpdated,
+  gameOver,
+  modePicked,
+} = roomSlice.actions
 export const roomReducer = roomSlice.reducer

@@ -99,7 +99,7 @@ The score does not decide the winner: that is still the last player standing.
 
 ### Game modes (bonus)
 
-The host picks a mode before each round. A new host sees the modes in the middle of the page, where the board will be. After picking one they can start, or go back with **Change mode**. After a round the last mode stays picked. The other players keep seeing the board.
+The host picks a mode before each round. A new host sees the modes in the middle of the page, where the board will be. After picking one they can start with the button in the middle of the board, or go back with **Change mode**. After a round the last mode stays picked. The other players keep seeing the board.
 
 | Mode | What changes |
 | --- | --- |

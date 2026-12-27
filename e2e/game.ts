@@ -48,7 +48,12 @@ export const MODE_NAMES: Readonly<Record<GameMode, RegExp>> = {
 
 /** The host starts, and everybody sees that the round is on. */
 export const start = async (mode: GameMode, host: Page, ...others: Page[]) => {
-  await host.getByRole('radio', { name: MODE_NAMES[mode] }).check()
+  const option = host.getByRole('button', { name: MODE_NAMES[mode] })
+  const back = host.getByRole('button', { name: 'Change mode' })
+  await expect(option.or(back)).toBeVisible()
+  // After a round the last mode is still picked.
+  if (await back.isVisible()) await back.click()
+  await option.click()
   await host.getByRole('button', { name: /Start|Play again/ }).click()
   for (const page of [host, ...others]) await expect(page.getByText(/^Mode: /)).toBeVisible()
 }

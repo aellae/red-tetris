@@ -1,0 +1,30 @@
+.picker {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  justify-items: center;
+
+  /* The page has a margin of 1rem on each side. A percentage would not stop the page from growing. */
+  width: min(30rem, 100vw - 2rem);
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  width: 100%;
+}
+
+.mode {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  justify-items: center;
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.description {
+  font-size: 0.85rem;
+  font-weight: normal;
+}

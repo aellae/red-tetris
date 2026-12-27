@@ -39,7 +39,7 @@ test('players come back by themselves after the server restarts, and scores are 
     await expect(page.getByRole('status')).toHaveText('Connecting…')
 
     server = await startServer(port, path.join(folder, 'scores.db'))
-    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Choose a mode')).toBeVisible({ timeout: 20_000 })
     expect(await best.innerText()).toBe(saved)
     await page.goto(`http://localhost:${port}/`)
     await expect(best).toContainText('duck')

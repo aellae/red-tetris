@@ -8,6 +8,7 @@ import { HostControls } from './HostControls.tsx'
 import { Invite } from './Invite.tsx'
 import { KeyLegend } from './KeyLegend.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
+import { ModePicker } from './ModePicker.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { Opponents } from './Opponents.tsx'
 import { Players } from './Players.tsx'
@@ -64,7 +65,7 @@ const Refusal = ({ reason }: { reason: JoinRefusal }) => {
 }
 
 const Lobby = () => {
-  const { request, room, result } = useAppSelector((state) => state.room)
+  const { request, room, result, nextMode } = useAppSelector((state) => state.room)
   if (!room) return null
   const isHost = room.host === request?.player
   const isPlaying = room.players.some((p) => p.name === request?.player && p.isPlaying)
@@ -90,9 +91,7 @@ const Lobby = () => {
             {room.isRunning && <p>{MODE_TEXTS[room.mode].description}</p>}
           </section>
         )}
-        {!room.isRunning && isHost && (
-          <HostControls lastMode={room.mode} isRestart={result !== null} />
-        )}
+        {!room.isRunning && isHost && nextMode && <HostControls mode={nextMode} />}
         {!room.isRunning && !isHost && (
           <p className={cardStyles.card}>Waiting for {room.host} to start</p>
         )}
@@ -107,13 +106,28 @@ const Lobby = () => {
   )
 }
 
+/** The player's own field, with the opponents. A host who has yet to pick a mode does that first. */
+const Centre = () => {
+  const { request, room, nextMode } = useAppSelector((state) => state.room)
+  if (!room) return null
+  const isChoosing = !room.isRunning && room.host === request?.player && nextMode === null
+  if (isChoosing) return <ModePicker />
+  const isTowers = room.mode === 'towers'
+
+  return (
+    <>
+      {isTowers ? <TowerField /> : <Field />}
+      {isTowers ? <TowerOpponents /> : <Opponents />}
+    </>
+  )
+}
+
 export const Room = () => {
   const { room = '', player = '' } = useParams()
   // Set by the form on the home page. The browser keeps it when the page is reloaded.
   const isPublic = (useLocation().state as OpenedFromForm | null)?.isPublic === true
   const dispatch = useAppDispatch()
   const { status, refusal } = useAppSelector((state) => state.room)
-  const isTowers = useAppSelector((state) => state.room.room?.mode === 'towers')
 
   useEffect(() => {
     dispatch(enterRoom({ room, player, isPublic }))
@@ -139,8 +153,7 @@ export const Room = () => {
       {refusal && <Refusal reason={refusal} />}
       {status === 'joined' && (
         <div className={styles.columns}>
-          {isTowers ? <TowerField /> : <Field />}
-          {isTowers ? <TowerOpponents /> : <Opponents />}
+          <Centre />
           <Lobby />
         </div>
       )}
