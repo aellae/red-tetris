@@ -35,11 +35,15 @@ beforeEach(async () => {
   }
 })
 
-/** A real socket that remembers the last message of each kind. */
+/**
+ * A real socket that remembers the last message of each kind. It uses WebSocket only, like the
+ * page. Starting over HTTP takes several connections per client, and when many clients start at
+ * once the operating system resets some of them.
+ */
 const newClient = () => {
   const socket: Socket<ServerToClientEvents, ClientToServerEvents> = connect(
     `http://localhost:${port}`,
-    { forceNew: true },
+    { forceNew: true, transports: ['websocket'] },
   )
   onTestFinished(() => void socket.close())
   const seen: {
