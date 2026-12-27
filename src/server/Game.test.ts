@@ -111,7 +111,7 @@ describe('a round', () => {
     const { game, player } = gameWith('duck')
     game.start('duck', 'gravity')
     vi.advanceTimersByTime(TICK_MS.classic)
-    expect(player('duck').piece!.state.y).toBe(3)
+    expect(player('duck').piece!.state.y).toBe(5)
 
     hardDrops(game, 'duck', 10)
     game.start('duck', 'classic')

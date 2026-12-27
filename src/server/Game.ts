@@ -12,7 +12,7 @@ import { TowersRound } from './TowersRound.ts'
 export const TICK_MS: Readonly<Record<Exclude<GameMode, 'towers'>, number>> = {
   classic: 500,
   invisible: 500,
-  gravity: 160,
+  gravity: 100,
 }
 
 export const MAX_PLAYERS = 8

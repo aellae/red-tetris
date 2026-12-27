@@ -26,12 +26,15 @@ test('invisible: landed pieces vanish, opponents see the spectrum', async ({ joi
 test('heavy gravity: pieces fall much faster for everyone', async ({ join }) => {
   const { duck, pig } = await twoPlayers(join)
   await start('gravity', duck, pig)
-  for (const page of [duck, pig]) {
-    const before = (await fallingPiece(page)).y
-    await page.waitForTimeout(1000)
-    // Classic falls 2 rows in this time.
-    expect((await fallingPiece(page)).y - before).toBeGreaterThanOrEqual(4)
-  }
+  // Both at once: a piece reaches the floor in about 2 seconds.
+  await Promise.all(
+    [duck, pig].map(async (page) => {
+      const before = (await fallingPiece(page)).y
+      await page.waitForTimeout(700)
+      // Classic falls 2 rows at most in this time.
+      expect((await fallingPiece(page)).y - before).toBeGreaterThanOrEqual(4)
+    }),
+  )
 })
 
 test('towers: pieces must be steered onto the platform', async ({ join }) => {

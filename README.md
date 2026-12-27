@@ -102,7 +102,7 @@ The host picks a mode before each round.
 | --- | --- |
 | Classic | Nothing |
 | Invisible | Pieces vanish once they land. Penalty rows stay visible, and the whole field is shown when you are out or the round ends |
-| Heavy gravity | Pieces fall about three times faster |
+| Heavy gravity | Pieces fall five times faster |
 | Towers | Different rules, see below |
 
 In towers mode, inspired by Tricky Towers, pieces have real physics: they land on a narrow platform and can tilt, slide or fall off.
