@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -264,6 +264,25 @@ describe('playing', () => {
     // fireEvent returns false when the default action was prevented.
     expect(fireEvent.keyDown(window, { code })).toBe(false)
     expect(socket.emit).toHaveBeenCalledExactlyOnceWith('game:input', input)
+  })
+
+  it('lists the keys, before and during a game', () => {
+    const { receive } = renderJoined('/pond/duck')
+    const rows = () => {
+      const legend = within(screen.getByRole('region', { name: 'Keys' }))
+      const actions = legend.getAllByRole('definition').map((action) => action.textContent)
+      return legend.getAllByRole('term').map((key, i) => [key.textContent, actions[i]])
+    }
+    const expected = [
+      ['←', 'Move left'],
+      ['→', 'Move right'],
+      ['↑', 'Rotate'],
+      ['↓', 'Soft drop'],
+      ['Space', 'Hard drop'],
+    ]
+    expect(rows()).toEqual(expected)
+    receive('room:state', roomState(playing))
+    expect(rows()).toEqual(expected)
   })
 
   it('repeats movement while a key is held, but not drops or turns', () => {

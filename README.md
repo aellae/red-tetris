@@ -70,7 +70,7 @@ Then open <http://localhost:3000> and fill in a room and a name, or go straight 
 | ↓ | ↓ | Soft drop |
 | Space | ↓↓ | Hard drop |
 
-The buttons only appear on touch screens. Holding a move or soft drop button repeats it, like holding the key.
+The buttons only appear on touch screens. Other screens list the keys beside the board. Holding a move or soft drop button repeats it, like holding the key.
 
 - The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over.
 - Nobody can join while a game is running.

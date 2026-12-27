@@ -1,19 +1,12 @@
 import { useEffect } from 'react'
 import { INPUTS, type Input } from '../shared/protocol.ts'
+import { CONTROLS } from './controls.ts'
 import styles from './TouchControls.module.css'
 import { useHold } from './useHold.ts'
 
-const BUTTONS: Readonly<Record<Input, { label: string; symbol: string }>> = {
-  left: { label: 'Move left', symbol: '←' },
-  right: { label: 'Move right', symbol: '→' },
-  rotate: { label: 'Rotate', symbol: '↻' },
-  softDrop: { label: 'Soft drop', symbol: '↓' },
-  hardDrop: { label: 'Hard drop', symbol: '↓↓' },
-}
-
 const TouchButton = ({ input }: { input: Input }) => {
   const { press, release } = useHold(input)
-  const { label, symbol } = BUTTONS[input]
+  const { label, symbol } = CONTROLS[input]
   return (
     <button
       type="button"

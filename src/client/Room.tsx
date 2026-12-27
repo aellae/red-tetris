@@ -4,6 +4,7 @@ import type { JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin } from './actions.ts'
 import { Field } from './Field.tsx'
 import { HostControls } from './HostControls.tsx'
+import { KeyLegend } from './KeyLegend.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { Opponents } from './Opponents.tsx'
@@ -60,6 +61,7 @@ const Lobby = () => {
         <HostControls lastMode={room.mode} isRestart={result !== null} />
       )}
       {!room.isRunning && !isHost && <p>Waiting for {room.host} to start</p>}
+      <KeyLegend />
       {!room.isRunning && <Leaderboard />}
     </div>
   )
