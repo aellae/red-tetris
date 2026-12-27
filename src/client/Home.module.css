@@ -1,21 +1,28 @@
 .cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 19rem 23rem 19rem;
+  gap: 1.75rem;
   justify-content: center;
+  width: 100%;
 
-  /* Shares the free height, which leaves the title at the top and the animals at the bottom. */
+  /* Shares the free height, which leaves the title at the top and the animals at the bottom.
+     The padding is for the fox on the form. */
   margin-block: auto;
+  padding-top: 2.75rem;
 }
 
-.cards > * {
-  width: 18rem;
-  max-width: 100%;
-}
-
+/* The main thing to do here, so it stands out from the cards beside it. */
 .join {
+  --square: 1.6rem;
+
+  position: relative;
   align-content: center;
+  padding: 1.25rem 1.5rem;
+}
+
+.join > h2 {
+  font-size: 1.75rem;
+  text-align: center;
 }
 
 .hint {
@@ -23,49 +30,88 @@
   text-align: center;
 }
 
+/* The modes share the height of the card. */
+.about {
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+}
+
 .modes {
   display: grid;
+  grid-auto-rows: 1fr;
   gap: 0.75rem;
 }
 
-/* The badge on the left, with the name and the description beside it. */
+/* The scene on the left, with the name and the description beside it. */
 .mode {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 5.5rem 1fr;
+  grid-template-rows: 1fr auto auto 1fr;
   column-gap: 0.75rem;
-  align-items: start;
+  overflow: hidden;
+  min-height: 5rem;
+  padding-right: 0.5rem;
+  border: 2px solid var(--outline);
+  border-radius: 12px;
 }
 
-/* Puts the badge and the name straight into the grid. */
+/* Puts the scene and the name straight into the grid. */
 .mode dt {
   display: contents;
   font-weight: bold;
 }
 
 .mode dt > :first-child {
-  grid-row: span 2;
+  grid-row: 1 / -1;
+  border-right: 2px solid var(--outline);
+}
+
+.mode dt > :last-child {
+  grid-area: 2 / 2;
 }
 
 .mode dd {
+  grid-area: 3 / 2;
   font-size: 0.85rem;
+  line-height: 1.3;
 }
 
-/* The animals stand on the bottom edge of the window. */
+/* The animals stand on a strip of grass, along the bottom edge of the window. */
 .scene {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 100rem;
-  margin-bottom: -1rem;
+  --square: min(var(--board-square), 2.9dvh);
+  --grass: 1.5rem;
 
-  /* Cuts off the empty bottom of the pictures, which would make the page scroll.
-     The padding keeps the ears and tails on the other sides. */
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  width: calc(100% + 2rem);
+  margin: 0 -1rem -1rem;
+
+  /* The top padding keeps the ears, which this would cut off otherwise. */
   overflow: clip;
-  padding: 1rem 1rem 0;
+  padding: 1rem max(1.5rem, (100% - 90rem) / 2) var(--grass);
+  background: linear-gradient(var(--outline) 3px, #b9dd8c 3px) bottom / 100% var(--grass) no-repeat;
 }
 
-/* One pile is enough when two don't fit. On a phone the form comes first. */
-@media (width <= 900px) {
+/* The form comes first, across both columns. */
+@media (width <= 1100px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 19rem));
+    padding-top: 3.5rem;
+  }
+
+  .join {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
+/* One pile is enough when two don't fit. */
+@media (width <= 700px) {
+  .cards {
+    grid-template-columns: minmax(0, 24rem);
+  }
+
   .scene {
     justify-content: center;
   }
@@ -73,8 +119,35 @@
   .scene > :last-child {
     display: none;
   }
+}
+
+/* A small laptop: gives up the fox to fit without scrolling. */
+@media (width > 1100px) and (height <= 800px) {
+  .cards {
+    padding-top: 0;
+  }
 
   .join {
-    order: -1;
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+  }
+
+  .join form {
+    gap: 0.625rem;
+  }
+
+  .join > :first-child {
+    display: none;
+  }
+
+  .mode {
+    min-height: 0;
+  }
+
+  .scene {
+    --square: 2.2dvh;
+    --grass: 1rem;
+
+    padding-top: 0.5rem;
   }
 }

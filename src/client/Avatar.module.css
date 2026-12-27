@@ -1,0 +1,10 @@
+/* As big as a piece lying down: 4 by 2 squares. */
+.avatar {
+  --square: 0.8rem;
+
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--square) * 4);
+  height: calc(var(--square) * 2);
+}

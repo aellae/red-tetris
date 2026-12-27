@@ -61,11 +61,11 @@ test('a solo game ends when the field is full, and can be played again', async (
 test('a full match: penalties, spectrums, scores and a winner', async ({ join, browserName }) => {
   test.setTimeout(120_000)
   const duck = await join('duck')
-  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  await expect(duck.getByText('duck host you')).toBeVisible()
   const field = watchField(duck)
   // Reloading makes the page connect again, now that the messages are being watched.
   await duck.reload()
-  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  await expect(duck.getByText('duck host you')).toBeVisible()
   const pig = await join('pig')
   await expect(pig.getByText('Waiting for duck')).toBeVisible()
   await start('classic', duck, pig)

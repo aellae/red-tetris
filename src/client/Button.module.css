@@ -1,0 +1,6 @@
+/* For what is not the main thing to do on the screen: that one keeps the accent colour. */
+.quiet {
+  --accent: var(--surface);
+  --accent-hover: var(--tint);
+  --accent-active: var(--tint);
+}

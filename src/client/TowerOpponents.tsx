@@ -1,4 +1,6 @@
 import { TARGET_HEIGHT } from '../shared/towers.ts'
+import { Opponent } from './Opponent.tsx'
+import { OpponentList } from './Opponents.tsx'
 import styles from './Opponents.module.css'
 import { useAppSelector } from './store.ts'
 
@@ -8,9 +10,9 @@ export const TowerOpponents = () => {
   if (opponents.length === 0) return null
 
   return (
-    <ul className={styles.opponents} aria-label="Opponents">
+    <OpponentList>
       {opponents.map(({ name, height, isHolding }) => (
-        <li key={name}>
+        <Opponent key={name} name={name} status={isHolding ? 'Holding!' : height.toFixed(1)}>
           <div
             className={styles.meter}
             role="img"
@@ -21,10 +23,8 @@ export const TowerOpponents = () => {
               style={{ height: `${Math.min(1, height / TARGET_HEIGHT) * 100}%` }}
             />
           </div>
-          <p className={styles.name}>{name}</p>
-          <p className={styles.score}>{isHolding ? 'Holding!' : height.toFixed(1)}</p>
-        </li>
+        </Opponent>
       ))}
-    </ul>
+    </OpponentList>
   )
 }

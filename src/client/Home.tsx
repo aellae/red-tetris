@@ -8,6 +8,7 @@ import { Leaderboard } from './Leaderboard.tsx'
 import { ModeBadge } from './ModeBadge.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { Pile } from './Pile.tsx'
+import { Perch } from './Perch.tsx'
 import { useAppDispatch } from './store.ts'
 
 export const Home = () => {
@@ -23,14 +24,14 @@ export const Home = () => {
   return (
     <>
       <div className={styles.cards}>
-        <section className={cardStyles.card}>
+        <section className={`${cardStyles.card} ${styles.about}`}>
           <h2>Game modes</h2>
           <dl className={styles.modes}>
             {GAME_MODES.map((mode) => (
               <div key={mode} className={styles.mode}>
                 <dt>
-                  <ModeBadge mode={mode} />
-                  {MODE_TEXTS[mode].name}
+                  <ModeBadge mode={mode} isScene />
+                  <span>{MODE_TEXTS[mode].name}</span>
                 </dt>
                 <dd>{MODE_TEXTS[mode].description}</dd>
               </div>
@@ -38,6 +39,7 @@ export const Home = () => {
           </dl>
         </section>
         <section className={`${cardStyles.card} ${styles.join}`}>
+          <Perch kind="T" />
           <h2>Play</h2>
           <JoinForm />
           <p className={styles.hint}>

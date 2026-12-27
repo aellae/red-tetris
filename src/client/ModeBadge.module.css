@@ -1,20 +1,48 @@
+.badge,
+.scene {
+  display: grid;
+  flex: none;
+  place-content: center;
+  overflow: hidden;
+  background: var(--page-pattern), var(--page);
+}
+
 .badge {
   --square: 0.7rem;
 
-  position: relative;
-  display: block;
-  flex: none;
-  width: calc(var(--square) * 4 + 4px);
-  height: calc(var(--square) * 4 + 4px);
-  overflow: hidden;
   border: 2px solid var(--outline);
   border-radius: min(var(--radius), 12px);
-  background: var(--page-pattern), var(--page);
 
   /* The patterns are in em: this shrinks them to fit. */
   font-size: 5px;
 }
 
-.badge[data-mode='invisible'] img {
+.scene {
+  --square: 1.1rem;
+
+  width: 100%;
+  height: 100%;
+  font-size: 9px;
+}
+
+/* The 4 by 4 squares that the mascot is placed in. */
+.stage {
+  position: relative;
+  width: calc(var(--square) * 4);
+  height: calc(var(--square) * 4);
+}
+
+.stage img {
+  transition: translate 150ms ease-out;
+}
+
+[data-mode='invisible'] > .stage img {
   opacity: 0.55;
+}
+
+/* The mascot of the mode under the pointer jumps up a little. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:hover .stage img {
+    translate: 0 -0.35rem;
+  }
 }

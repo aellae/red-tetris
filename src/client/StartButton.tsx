@@ -2,7 +2,7 @@ import { startGame } from './actions.ts'
 import styles from './StartButton.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
 
-/** Lies over the middle of the field, for a host who has picked a mode. */
+/** For a host who has picked a mode. */
 export const StartButton = () => {
   const dispatch = useAppDispatch()
   const { request, room, result, nextMode } = useAppSelector((state) => state.room)

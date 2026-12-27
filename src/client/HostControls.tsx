@@ -1,6 +1,6 @@
 import type { GameMode } from '../shared/protocol.ts'
-import cardStyles from './Card.module.css'
-import { ModeBadge } from './ModeBadge.tsx'
+import buttonStyles from './Button.module.css'
+import { ModeSummary } from './ModeSummary.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { modePicked } from './roomSlice.ts'
 import { useAppDispatch } from './store.ts'
@@ -10,15 +10,14 @@ export const HostControls = ({ mode }: { mode: GameMode }) => {
   const dispatch = useAppDispatch()
 
   return (
-    <>
-      <button type="button" onClick={() => dispatch(modePicked(null))}>
+    <ModeSummary mode={mode} heading={<h3>{MODE_TEXTS[mode].name}</h3>}>
+      <button
+        type="button"
+        className={buttonStyles.quiet}
+        onClick={() => dispatch(modePicked(null))}
+      >
         <span aria-hidden="true">← </span>Change mode
       </button>
-      <section className={cardStyles.card} aria-labelledby="mode">
-        <h3 id="mode">{MODE_TEXTS[mode].name}</h3>
-        <ModeBadge mode={mode} />
-        <p>{MODE_TEXTS[mode].description}</p>
-      </section>
-    </>
+    </ModeSummary>
   )
 }

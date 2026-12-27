@@ -371,7 +371,7 @@ describe('lobby', () => {
     const { socket, receive } = renderJoined('/pond/duck')
     receive('game:state', gameState({ piece: null, nextKind: null }))
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'duck (host) (you)',
+      'duck host you',
       'pig',
     ])
     fireEvent.click(screen.getByRole('button', { name: /Classic/ }))
@@ -495,7 +495,13 @@ describe('lobby', () => {
     receive('game:state', gameState({ piece: null, nextKind: null }))
     receive('room:state', roomState())
     receive('game:over', { winner: 'pig', seconds: null })
-    expect(screen.getByText('pig wins!')).toBeInTheDocument()
+    const result = screen.getByText('pig wins!')
+    expect(result).toBeInTheDocument()
+    // The same animal as in the list of players.
+    const pig = within(screen.getByRole('list', { name: 'Players' })).getAllByRole('listitem')[1]!
+    expect(result.parentElement!.querySelector('img')?.dataset.animal).toBe(
+      pig.querySelector('img')?.dataset.animal,
+    )
     expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument()
 
     receive('room:state', roomState({ isRunning: true }))
@@ -520,9 +526,13 @@ describe('lobby', () => {
   })
 
   it('has no winner to announce after a solo game or a draw', () => {
-    const { receive } = renderJoined('/pond/duck')
+    const { receive } = renderJoined('/pond/duck', { isRunning: true })
+    receive('game:state', gameState())
+    receive('room:state', roomState())
     receive('game:over', { winner: null, seconds: null })
-    expect(screen.getByText('Game over')).toBeInTheDocument()
+    const result = screen.getByText('Game over')
+    expect(result).toBeInTheDocument()
+    expect(result.parentElement!.querySelector('img')).not.toBeInTheDocument()
   })
 })
 

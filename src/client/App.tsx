@@ -18,15 +18,7 @@ export const App = () => {
   return (
     <main className={styles.page} data-mode={mode}>
       <Routes>
-        <Route
-          path="/:room/:player"
-          element={
-            <>
-              <Title />
-              <Room />
-            </>
-          }
-        />
+        <Route path="/:room/:player" element={<Room />} />
         <Route path="/:room" element={<RoomWithoutName />} />
         <Route
           path="*"

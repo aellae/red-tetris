@@ -1,3 +1,15 @@
+/* Shipped with the game, so the text looks the same on every computer. One file has all the weights.
+   Only Latin letters. Licence: fonts/OFL.txt. */
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('./fonts/Nunito.woff2') format('woff2');
+
+  /* It has two of the four arrows. Leaving them out keeps all the keys in the same style. */
+  unicode-range: U+0000-218F;
+}
+
 :root {
   --outline: #6b4a2f;
   --surface: #fffdfb;
@@ -10,6 +22,9 @@
 
   --selected: #fbeb8f;
 
+  /* Marks what is picked, under the pointer or worth a label, on a card. */
+  --tint: #fdf0c8;
+
   /* One colour per kind of piece, for the tiles of the title. */
   --fill-I: #cfe3a1;
   --fill-J: #b9d9f5;
@@ -20,7 +35,7 @@
   --fill-Z: #d9c4ee;
 
   /* Fits 20 rows, plus the headings, in the window height. */
-  --board-square: clamp(14px, min(3.8dvh, 6vw), 36px);
+  --board-square: clamp(14px, min(4.1dvh, 6vw), 40px);
   --square: var(--board-square);
   --side-width: 8.5rem;
 }
@@ -67,7 +82,10 @@
 body {
   background: var(--page-pattern), var(--page);
   color: var(--page-text);
-  font-family: ui-rounded, 'Nunito', system-ui, sans-serif;
+  font-family: 'Nunito', ui-rounded, system-ui, sans-serif;
+
+  /* Nunito's own lines are taller, and the room has to fit in the window. */
+  line-height: 1.2;
 }
 
 button {
@@ -75,6 +93,7 @@ button {
   border: 3px solid var(--outline);
   border-radius: var(--radius);
   background: var(--accent);
+  box-shadow: 0 4px 0 var(--outline);
   color: var(--outline);
   font: inherit;
   font-weight: bold;
@@ -88,8 +107,11 @@ button {
   }
 }
 
+/* Pushed down onto its shadow. */
 button:active:enabled {
   background: var(--accent-active);
+  box-shadow: 0 1px 0 var(--outline);
+  translate: 0 3px;
 }
 
 button:disabled {
@@ -101,4 +123,23 @@ button:disabled {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* For things that appear on their own, like the result of a round. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+
+  70% {
+    scale: 1.05;
+  }
+}
+
+/* The pieces keep moving, because that is the game itself. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
 }

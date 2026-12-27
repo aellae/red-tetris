@@ -3,7 +3,7 @@ import { board, expect, fallingPiece, lose, start, test, tower } from './game.ts
 
 const twoPlayers = async (join: (player: string) => Promise<Page>) => {
   const duck = await join('duck')
-  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  await expect(duck.getByText('duck host you')).toBeVisible()
   const pig = await join('pig')
   await expect(pig.getByText('Waiting for duck')).toBeVisible()
   return { duck, pig }

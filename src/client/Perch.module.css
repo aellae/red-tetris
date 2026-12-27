@@ -1,0 +1,9 @@
+/* Two squares high, because every piece fills the first two rows of its box or fewer.
+   The card needs a position, and free room above it. */
+.perch {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: calc(50% - var(--square) * var(--width) / 2);
+  width: calc(var(--square) * var(--width));
+  height: calc(var(--square) * 2);
+}

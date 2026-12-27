@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import buttonStyles from './Button.module.css'
 import cardStyles from './Card.module.css'
 import styles from './Invite.module.css'
 
@@ -22,7 +23,7 @@ export const Invite = ({ isPublic }: { isPublic: boolean }) => {
   return (
     <section className={cardStyles.card} aria-labelledby="invite">
       <h3 id="invite">Invite friends</h3>
-      <p className={styles.note}>
+      <p className={cardStyles.note}>
         {isPublic
           ? 'Public room: anyone can find it on the home page.'
           : 'Private room: only people with the link or the room name can join.'}
@@ -37,7 +38,7 @@ export const Invite = ({ isPublic }: { isPublic: boolean }) => {
       />
       {/* Browsers only offer the clipboard over HTTPS and on localhost. */}
       {'clipboard' in navigator && (
-        <button type="button" onClick={() => void copy()}>
+        <button type="button" className={buttonStyles.quiet} onClick={() => void copy()}>
           {isCopied ? 'Copied!' : 'Copy link'}
         </button>
       )}

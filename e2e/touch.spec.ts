@@ -26,7 +26,8 @@ test('the game can be played on a phone, without scrolling', async ({ join, brow
       for (let i = 0; i < 40 && !(await over.isVisible()); i++) {
         await drop.tap({ timeout: 1000 }).catch(() => {})
       }
-      await expect(over).toBeVisible()
+      // Over the board, so the player doesn't have to scroll to see how it went.
+      await expect(over).toBeInViewport({ ratio: 1 })
       await expect(controls).toHaveCount(0)
     }
   }

@@ -10,6 +10,10 @@
   --page: #fdeeea;
   --page-text: var(--outline);
 
+  /* Around the fields, which can be dark, unlike the cards. */
+  --frame: var(--outline);
+  --shadow: 0 5px 0 rgb(107 74 47 / 16%);
+
   /* Four colours of dots, each a quarter of the pattern away from the others. */
   --page-pattern:
     radial-gradient(circle, #b9d9f5 0.25em, transparent 0.3em) 0 0 / 8em 8em,
@@ -32,6 +36,8 @@
 [data-mode='invisible'] {
   --page: #3d3965;
   --page-text: #fdf6e3;
+  --frame: #b9add9;
+  --shadow: 0 5px 0 rgb(20 16 50 / 45%);
   --page-pattern:
     radial-gradient(circle, #fbeb8f 0.16em, transparent 0.2em) 0 0 / 9em 9em,
     radial-gradient(circle, #d9c4ee 0.1em, transparent 0.14em) 3em 5em / 7em 7em,
@@ -49,6 +55,8 @@
 [data-mode='gravity'] {
   --page: #ffd9b8;
   --page-text: var(--outline);
+  --frame: var(--outline);
+  --shadow: 0 5px 0 rgb(107 74 47 / 22%);
   --page-pattern:
     radial-gradient(0.18em 2.4em, #f8b183 80%, transparent) 0 0 / 5em 9em,
     radial-gradient(0.14em 1.5em, #fff1e2 80%, transparent) 2.5em 4em / 5em 9em,
@@ -73,6 +81,8 @@
 [data-mode='towers'] {
   --page: #c5e5f8;
   --page-text: var(--outline);
+  --frame: var(--outline);
+  --shadow: 0 5px 0 rgb(60 100 130 / 22%);
   --page-pattern:
     radial-gradient(1.5em 0.6em at 50% 54%, #fff 97%, transparent) 0 0 / 11em 8em,
     radial-gradient(0.8em 0.8em at 46% 48%, #fff 97%, transparent) 0 0 / 11em 8em,

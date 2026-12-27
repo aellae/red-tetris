@@ -10,10 +10,13 @@ import { KeyLegend } from './KeyLegend.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
 import { ModePicker } from './ModePicker.tsx'
 import { MODE_TEXTS } from './modes.ts'
+import { ModeSummary } from './ModeSummary.tsx'
+import { Notice } from './Notice.tsx'
 import { Opponents } from './Opponents.tsx'
 import { Players } from './Players.tsx'
 import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
+import { Title } from './Title.tsx'
 import { TowerField } from './TowerField.tsx'
 import { TowerOpponents } from './TowerOpponents.tsx'
 
@@ -52,9 +55,12 @@ const Refusal = ({ reason }: { reason: JoinRefusal }) => {
 
   return (
     <>
-      <p role="alert" className={`${cardStyles.card} ${cardStyles.error}`}>
-        {isOwnGhost ? OWN_GHOST : REFUSALS[reason]}
-      </p>
+      <Notice
+        role="alert"
+        kind={retries ? 'O' : 'J'}
+        text={isOwnGhost ? OWN_GHOST : REFUSALS[reason]}
+        isWaiting={retries}
+      />
       {reason !== 'invalid-name' && !retries && (
         <button type="button" onClick={() => dispatch(requestJoin())}>
           Try again
@@ -65,10 +71,9 @@ const Refusal = ({ reason }: { reason: JoinRefusal }) => {
 }
 
 const Lobby = () => {
-  const { request, room, result, nextMode } = useAppSelector((state) => state.room)
+  const { request, room, nextMode } = useAppSelector((state) => state.room)
   if (!room) return null
   const isHost = room.host === request?.player
-  const isPlaying = room.players.some((p) => p.name === request?.player && p.isPlaying)
 
   return (
     <div className={styles.lobby}>
@@ -78,27 +83,17 @@ const Lobby = () => {
         <KeyLegend />
       </div>
       <div className={styles.panel}>
-        {(result || room.isRunning) && (
-          <section className={cardStyles.card}>
-            {result && (
-              <p className={styles.result}>
-                {result.winner ? `${result.winner} wins!` : 'Game over'}
-              </p>
-            )}
-            {result && result.seconds !== null && <p>Time: {result.seconds.toFixed(1)} s</p>}
-            {room.isRunning && !isPlaying && <p>You’re out! Waiting for the round to end</p>}
-            {room.isRunning && <p>Mode: {MODE_TEXTS[room.mode].name}</p>}
-            {room.isRunning && <p>{MODE_TEXTS[room.mode].description}</p>}
-          </section>
+        {room.isRunning && (
+          <ModeSummary mode={room.mode} heading={<p>Mode: {MODE_TEXTS[room.mode].name}</p>} />
         )}
         {!room.isRunning && isHost && nextMode && <HostControls mode={nextMode} />}
-        {!room.isRunning && !isHost && (
-          <p className={cardStyles.card}>Waiting for {room.host} to start</p>
-        )}
         {!room.isRunning && room.players.length > 1 && (
-          <p className={cardStyles.card}>
-            A host who doesn’t start within {HOST_IDLE_MS / 1000} seconds passes the role on
-          </p>
+          <section className={cardStyles.card}>
+            {!isHost && <p className={styles.waiting}>Waiting for {room.host} to start</p>}
+            <p className={cardStyles.note}>
+              A host who doesn’t start within {HOST_IDLE_MS / 1000} seconds passes the role on
+            </p>
+          </section>
         )}
         {!room.isRunning && <Leaderboard initialMode={room.mode} />}
       </div>
@@ -141,14 +136,13 @@ export const Room = () => {
       <header className={styles.header}>
         {/* A link and not a button: Space would press a focused button, and it is also hard drop. */}
         <Link to="/" className={styles.home}>
-          Home
+          <span aria-hidden="true">← </span>Home
         </Link>
+        <Title />
         <h2>{room}</h2>
       </header>
       {status === 'connecting' && (
-        <p role="status" className={cardStyles.card}>
-          Connecting…
-        </p>
+        <Notice role="status" kind="S" text="Connecting…" isWaiting />
       )}
       {refusal && <Refusal reason={refusal} />}
       {status === 'joined' && (

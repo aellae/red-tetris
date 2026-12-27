@@ -20,8 +20,8 @@ export const ModePicker = () => {
             className={styles.mode}
             onClick={() => dispatch(modePicked(mode))}
           >
-            <ModeBadge mode={mode} />
-            <span>{MODE_TEXTS[mode].name}</span>
+            <ModeBadge mode={mode} isScene />
+            <span className={styles.name}>{MODE_TEXTS[mode].name}</span>
             <span className={styles.description}>{MODE_TEXTS[mode].description}</span>
           </button>
         ))}

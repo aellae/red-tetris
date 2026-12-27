@@ -1,53 +1,64 @@
 .opponents {
-  --square: calc(var(--board-square) * 0.35);
+  --opponent-square: calc(var(--board-square) * 0.35);
 
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
   align-content: flex-start;
-  max-width: 20rem;
+  max-width: 21rem;
   padding: 0;
   list-style: none;
 }
 
 /* Smaller fields in a crowded room, so that they all fit beside the board. */
 .opponents:has(> :nth-child(5)) {
-  --square: calc(var(--board-square) * 0.22);
+  --opponent-square: calc(var(--board-square) * 0.22);
+}
+
+.opponent {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+}
+
+.opponent > span {
+  margin-top: 0.5rem;
+}
+
+/* In a crowded room the colour has to be enough. */
+.opponents:has(> :nth-child(5)) .opponent > span {
+  display: none;
 }
 
 /* Same proportions as a board: 10 columns by 20 rows. */
-.spectrum {
-  display: grid;
-  grid-template-columns: repeat(10, var(--square));
-  align-items: end;
-  box-sizing: content-box;
-  width: max-content;
-  height: calc(var(--square) * 20);
-  overflow: hidden;
-  border: 3px solid var(--outline);
-  border-radius: min(var(--radius), 8px);
-  background: var(--surface);
-}
-
+.spectrum,
 .meter {
   display: grid;
   align-items: end;
   box-sizing: content-box;
-  width: calc(var(--square) * 10);
-  height: calc(var(--square) * 20);
+  width: calc(var(--opponent-square) * 10);
+  height: calc(var(--opponent-square) * 20);
   overflow: hidden;
-  border: 3px solid var(--outline);
+  border: 3px solid var(--frame);
   border-radius: min(var(--radius), 8px);
-  background: var(--surface);
+  background: var(--board);
 }
 
+.spectrum {
+  grid-template-columns: repeat(10, 1fr);
+}
+
+/* The line on top draws the outline of the pile, which a pale colour alone would not show. */
 .column {
-  background: #f3a6a0;
+  border-top: 2px solid var(--frame);
+  background: var(--fill);
 }
 
 .name {
-  width: calc(var(--square) * 10 + 6px);
+  width: calc(var(--opponent-square) * 10 + 6px);
   margin-top: 0.25rem;
+  font-weight: bold;
+  line-height: 1.2;
   overflow-wrap: anywhere;
   text-align: center;
 }
@@ -55,7 +66,6 @@
 .score {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
 .out {

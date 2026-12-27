@@ -8,8 +8,15 @@
   transform: rotate(calc(var(--rotation) * 90deg));
 }
 
-/* Tower positions arrive 20 times a second. This fills in the movement between them. */
+/* Tower positions arrive 20 times a second. This fills in the movement between them. Only the
+   transform changes: with top and left, the browser would redo the layout for every frame. */
 .smooth {
-  transition: 60ms linear;
-  transition-property: top, left, transform;
+  top: 0;
+  left: 0;
+  transform: translate(
+      calc(var(--square) * (var(--x) - 0.25)),
+      calc(var(--square) * (var(--y) - 0.25))
+    )
+    rotate(calc(var(--rotation) * 90deg));
+  transition: transform 60ms linear;
 }

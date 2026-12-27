@@ -18,9 +18,10 @@
 
 .board,
 .box {
-  border: 3px solid var(--outline);
+  border: 3px solid var(--frame);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--outline);
 }
 
@@ -60,6 +61,8 @@
 }
 
 .score {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
+  font-weight: bold;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }

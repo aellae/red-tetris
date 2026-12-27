@@ -5,26 +5,61 @@
   justify-items: center;
 
   /* The page has a margin of 1rem on each side. A percentage would not stop the page from growing. */
-  width: min(30rem, 100vw - 2rem);
+  width: min(36rem, 100vw - 2rem);
+}
+
+.picker h3 {
+  font-size: 1.5rem;
 }
 
 .modes {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: 1.25rem;
   width: 100%;
 }
 
+/* The scene above, with the name and the description below it. */
 .mode {
+  --accent: var(--surface);
+  --accent-hover: var(--tint);
+  --accent-active: var(--tint);
+
   display: grid;
-  gap: 0.5rem;
-  align-content: start;
+  grid-template-rows: 9rem auto 1fr;
   justify-items: center;
-  padding: 1rem;
-  background: var(--surface);
+  overflow: hidden;
+  padding: 0;
+}
+
+.mode > :first-child {
+  --square: 1.8rem;
+
+  border-bottom: 3px solid var(--outline);
+}
+
+.name {
+  padding: 0.75rem 0.75rem 0.25rem;
+  font-size: 1.125rem;
 }
 
 .description {
-  font-size: 0.85rem;
+  padding: 0 0.75rem 0.875rem;
+  font-size: 0.875rem;
   font-weight: normal;
+}
+
+/* All four modes have to fit on a phone without scrolling. */
+@media (width <= 600px) {
+  .modes {
+    gap: 1rem;
+  }
+
+  .mode {
+    grid-template-rows: 5.5rem auto 1fr;
+  }
+
+  .mode > :first-child {
+    --square: 1.2rem;
+  }
 }

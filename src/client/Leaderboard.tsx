@@ -15,7 +15,7 @@ export const Leaderboard = ({ initialMode = 'classic' }: Props) => {
   const entries = useAppSelector((state) => state.leaderboard[mode])
 
   return (
-    <section className={cardStyles.card}>
+    <section className={`${cardStyles.card} ${styles.leaderboard}`}>
       <h3 id="leaderboard">Best scores</h3>
       <select
         className={styles.mode}
@@ -34,7 +34,7 @@ export const Leaderboard = ({ initialMode = 'classic' }: Props) => {
           <span className={styles.rabbit}>
             <AnimalPicture kind="O" x={0} y={0} rotation={0} />
           </span>
-          <p>No scores yet. Play a round in this mode to set the first one!</p>
+          <p className={cardStyles.note}>No scores yet. Play a round in this mode to set the first one!</p>
         </div>
       )}
       {entries.length > 0 && (

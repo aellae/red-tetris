@@ -8,16 +8,16 @@
 .player {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.75rem;
+  gap: 0.5rem;
   align-items: center;
   overflow-wrap: anywhere;
 }
 
-/* As big as a piece lying down: 4 by 2 squares. */
-.avatar {
-  --square: 0.8rem;
-
-  position: relative;
-  width: calc(var(--square) * 4);
-  height: calc(var(--square) * 2);
+.tag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 1rem;
+  background: var(--tint);
+  font-size: 0.8rem;
+  font-weight: bold;
 }

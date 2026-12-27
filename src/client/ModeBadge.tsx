@@ -5,7 +5,7 @@ import styles from './ModeBadge.module.css'
 
 type Mascot = Readonly<{ kind: PieceKind; x: number; y: number; rotation: number }>
 
-/** An animal that fits the mode, placed in the middle of a badge of 4 by 4 squares. */
+/** An animal that fits the mode, placed in the middle of 4 by 4 squares. */
 const MASCOTS: Readonly<Record<GameMode, Mascot>> = {
   classic: { kind: 'T', x: 0.5, y: 1, rotation: 0 },
   // Faded by the CSS.
@@ -15,9 +15,17 @@ const MASCOTS: Readonly<Record<GameMode, Mascot>> = {
   towers: { kind: 'L', x: 0.5, y: 1, rotation: 0 },
 }
 
-/** A small picture of a mode, in that mode's own look. Always next to the mode's name. */
-export const ModeBadge = ({ mode }: { mode: GameMode }) => (
-  <span className={styles.badge} data-mode={mode} aria-hidden="true">
-    <AnimalPicture {...MASCOTS[mode]} />
+type Props = Readonly<{
+  mode: GameMode
+  /** Fills the element around it, instead of being a small square. */
+  isScene?: boolean
+}>
+
+/** A picture of a mode, in that mode's own look. Always next to the mode's name. */
+export const ModeBadge = ({ mode, isScene = false }: Props) => (
+  <span className={isScene ? styles.scene : styles.badge} data-mode={mode} aria-hidden="true">
+    <span className={styles.stage}>
+      <AnimalPicture {...MASCOTS[mode]} />
+    </span>
   </span>
 )

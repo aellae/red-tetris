@@ -1,0 +1,29 @@
+.notice {
+  --square: 2.5rem;
+
+  position: relative;
+  max-width: 26rem;
+  margin-top: calc(var(--square) * 2 + 1rem);
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.notice > p {
+  padding: 1.25rem 1.5rem;
+}
+
+.waiting > :first-child {
+  animation: hop 900ms ease-in-out infinite;
+}
+
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+
+  30% {
+    translate: 0 -0.75rem;
+  }
+}

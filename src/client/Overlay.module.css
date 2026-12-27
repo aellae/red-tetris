@@ -1,0 +1,32 @@
+/* The text grows with the board, so it also fits the small board of a phone on its side. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 1rem;
+  align-content: center;
+  justify-items: center;
+  padding: 0.5em;
+  font-size: clamp(0.75rem, calc(var(--board-square) * 0.5), 1.125rem);
+}
+
+.sign {
+  --square: calc(var(--board-square) * 1.1);
+
+  position: relative;
+  max-width: 100%;
+  padding: 0.6em 1em;
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  text-align: center;
+  animation: pop 300ms ease-out;
+}
+
+.result {
+  font-size: 1.4em;
+  font-weight: bold;
+  line-height: 1.2;
+}

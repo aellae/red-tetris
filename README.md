@@ -164,6 +164,8 @@ server messages ─► one Redux action each ─► merged ──► store ─�
 
 HTTP serves only `index.html`, `bundle.js` and static assets. Everything else goes through socket.io.
 
+The build also writes a gzip copy of each script and style sheet (`bundle.js.gz`), which the server sends to browsers that accept it. We use gzip because browsers only accept Brotli over HTTPS or from localhost. Files in `assets` have a hash of their content in their name, so browsers keep them for a year without asking again. `bundle.js` always has the same name, so browsers check each time whether it changed.
+
 | Direction | Event | Payload |
 | --- | --- | --- |
 | Client → server | `room:join` | Room, player name, and whether the room should be public, which only counts for the player who opens it. The reply is success or a reason for refusal |
@@ -190,9 +192,11 @@ The page connects by WebSocket from the start, without socket.io's usual HTTP ph
 
 Rotations follow the table in the subject. Each piece is drawn as a whole animal while it is intact. When a line clear cuts it, each remaining cell becomes a cub of the same animal, a one-square picture (`<kind>-cub.png`).
 
-The same animals decorate the other screens: a pile on the home page and on the board before the first round (`piles.ts`), and one next to each player's name. They are only pictures, and the server knows nothing about them.
+The same animals decorate the other screens: a pile on the home page and on the board before the first round (`piles.ts`), and one next to each player's name. A player keeps the same animal everywhere in the room (`animalOf`): in the list of players, beside their spectrum, which has the animal's colour, and on the sign that says who won. They are only pictures, and the server knows nothing about them.
 
-Colours and the button, focus and error styles are shared: `index.css` defines them once for every screen. Each game mode has its own look: confetti for classic, a starry night for invisible, falling streaks for heavy gravity and clouds for towers. `modes.css` defines each look as a set of CSS variables, and `App` picks one by putting the room's mode in `data-mode` on the page. Components only use the variables, so a new mode needs a new set and a mascot in `ModeBadge`. The join form uses the browser's own validation, but shows the messages itself, under each field.
+Colours and the button, focus and error styles are shared: `index.css` defines them once for every screen. Only the main action of a screen has the accent colour: the other buttons are white (`Button.module.css`). `Overlay` puts the result, the message for a player who is out, and the Start button over the field, so they are in view on a phone too. Animations stop when the system asks for reduced motion, except for the pieces. Each game mode has its own look: confetti for classic, a starry night for invisible, falling streaks for heavy gravity and clouds for towers. `modes.css` defines each look as a set of CSS variables, and `App` picks one by putting the room's mode in `data-mode` on the page. Components only use the variables, so a new mode needs a new set and a mascot in `ModeBadge`. The join form uses the browser's own validation, but shows the messages itself, under each field.
+
+The text is in [Nunito](https://github.com/googlefonts/nunito), a rounded font that goes with the drawings. The file is part of the project (`src/client/fonts`, under the SIL Open Font License), so nothing is loaded from other sites.
 
 Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, SVG and `<table>`.
 

@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import { HOLD_MS, PLATFORM, TARGET_HEIGHT } from '../shared/towers.ts'
 import { AnimalPicture } from './AnimalPicture.tsx'
 import fieldStyles from './Field.module.css'
+import { Overlay } from './Overlay.tsx'
 import { Squares } from './Squares.tsx'
-import { StartButton } from './StartButton.tsx'
 import { useAppSelector } from './store.ts'
 import { TouchControls } from './TouchControls.tsx'
 import styles from './TowerField.module.css'
@@ -34,7 +34,7 @@ export const TowerField = () => {
             <AnimalPicture key={id} {...place} isSmooth />
           ))}
         </div>
-        <StartButton />
+        <Overlay />
       </div>
       <div className={fieldStyles.side}>
         <div className={fieldStyles.box}>

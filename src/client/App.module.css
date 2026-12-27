@@ -7,10 +7,3 @@
   min-height: 100dvh;
   padding: 1rem;
 }
-
-/* A phone on its side needs all its height for the board. */
-@media (pointer: coarse) and (orientation: landscape) and (height <= 500px) {
-  .page > h1 {
-    display: none;
-  }
-}
