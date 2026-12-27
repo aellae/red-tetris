@@ -62,7 +62,8 @@ Our interpretation, where the subject is silent:
 - A disconnect counts as leaving. The client joins again by itself when it can, but as a new player: the old field is gone.
 - Room and player names take 1 to 16 letters, digits, `-` or `_`. The rule is `NAME_PATTERN` in the protocol, used by both the join form and the server.
 - A room is private unless the player who opens it asks for a public one in the form. Private means unlisted, not protected. After a reconnect the client asks for what the room was, so that a private room never comes back as public.
-- At most 8 players per room, 100 rooms and 100 inputs per second per player. Inputs beyond that are dropped.
+- At most 8 players per room and 100 rooms. Per connection, at most 100 inputs and 5 join requests per second: more are dropped without an answer.
+- Stopping the server counts as every player leaving. The scores file is closed last, because the end of a round can still save a score.
 - An error inside a round ends that round without a winner. It must never reach the process.
 
 ## Artwork

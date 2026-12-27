@@ -10,7 +10,7 @@ const PING = { pingInterval: 5000, pingTimeout: 5000 }
 
 type Options = Readonly<{ port: number; clientDir: string; dbPath: string }>
 
-/** Starts HTTP and socket.io on one port. Closing the returned `io` stops both. */
+/** Starts HTTP and socket.io on one port. */
 export async function startServer({ port, clientDir, dbPath }: Options) {
   const http = createServer(createApp(clientDir))
   const io: GameServer = new Server(http, PING)
@@ -20,5 +20,12 @@ export async function startServer({ port, clientDir, dbPath }: Options) {
     http.once('error', reject)
     http.listen(port, resolve)
   })
-  return { http, io, lobby, scores }
+
+  /** Closing the connections makes every player leave, which ends the rounds and their timers. */
+  const stop = async () => {
+    await io.close()
+    // Last, because the end of a round can still save a score.
+    scores.close()
+  }
+  return { http, lobby, scores, stop }
 }

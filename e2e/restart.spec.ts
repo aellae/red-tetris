@@ -16,8 +16,10 @@ const startServer = async (port: number, dbPath: string) => {
 }
 
 const stopServer = async (server: ChildProcess) => {
+  if (server.exitCode !== null) return
   server.kill()
-  await once(server, 'exit')
+  // It closes everything by itself, instead of being ended by the signal.
+  expect(await once(server, 'exit')).toEqual([0, null])
 }
 
 test('players come back by themselves after the server restarts, and scores are kept', async ({

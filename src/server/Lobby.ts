@@ -20,6 +20,8 @@ const LEADERBOARD_SIZE = 10
 export const MAX_ROOMS = 100
 /** Well above what held keys send, which is about 50 per second for two at once. */
 export const INPUTS_PER_SECOND = 100
+/** The page asks once every 2 seconds at most, unless the player keeps pressing "Try again". */
+export const JOINS_PER_SECOND = 5
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>
 
@@ -45,12 +47,14 @@ export class Lobby {
     /** The game this socket plays in. A socket joins one room at most. */
     let game: Game | null = null
     const inputLimit = new RateLimiter(INPUTS_PER_SECOND)
+    const joinLimit = new RateLimiter(JOINS_PER_SECOND)
 
     this.#sendLeaderboard(socket)
     this.#roomList.show(socket)
 
     socket.on('room:join', (request: unknown, reply: unknown) => {
-      if (typeof reply !== 'function') return
+      // Like inputs, a flood of requests gets no answer at all.
+      if (!joinLimit.allows() || typeof reply !== 'function') return
       const result = game ? refuse('already-joined') : this.#join(socket.id, request)
       if (result.ok) {
         game = result.game

@@ -15,7 +15,7 @@ import type {
   TowerState,
 } from '../shared/protocol.ts'
 import { MAX_PLAYERS } from './Game.ts'
-import { INPUTS_PER_SECOND, type Lobby, MAX_ROOMS } from './Lobby.ts'
+import { INPUTS_PER_SECOND, JOINS_PER_SECOND, type Lobby, MAX_ROOMS } from './Lobby.ts'
 import type { ScoreStore } from './ScoreStore.ts'
 import { startServer } from './server.ts'
 import { Tower } from './Tower.ts'
@@ -29,10 +29,7 @@ beforeEach(async () => {
   port = (server.http.address() as AddressInfo).port
   lobby = server.lobby
   scores = server.scores
-  return async () => {
-    await server.io.close()
-    server.scores.close()
-  }
+  return server.stop
 })
 
 /**
@@ -94,6 +91,25 @@ const start = async (mode: GameMode, ...clients: ReturnType<typeof newClient>[])
 
 it('rejects when the port is already in use', async () => {
   await expect(startServer({ port, clientDir: '/unused', dbPath: ':memory:' })).rejects.toThrow('EADDRINUSE')
+})
+
+it('stops during a round: players are disconnected, and the port and scores are closed', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  onTestFinished(() => log.mockRestore())
+  const server = await startServer({ port: 0, clientDir: '/unused', dbPath: ':memory:' })
+  const testPort = port
+  port = (server.http.address() as AddressInfo).port
+  onTestFinished(() => void (port = testPort))
+  const duck = await joined('pond', 'duck')
+  const pig = await joined('pond', 'pig')
+  await start('classic', duck, pig)
+
+  await server.stop()
+  await vi.waitFor(() => expect([duck, pig].map(({ socket }) => socket.connected)).toEqual([false, false]))
+  expect(server.lobby.rooms).toEqual([])
+  expect(server.http.listening).toBe(false)
+  expect(() => server.scores.top('classic', 1)).toThrow('not open')
+  expect(log).not.toHaveBeenCalled()
 })
 
 describe('joining', () => {
@@ -163,6 +179,20 @@ describe('joining', () => {
       reason: 'server-full',
     })
     expect(await pig.join({ room: 'pond0', player: 'pig' })).toEqual({ ok: true })
+  })
+
+  it('ignores a flood of requests, then answers again', async () => {
+    const duck = newClient()
+    let answers = 0
+    const ask = (request: unknown) => duck.sendRaw('room:join', request, () => answers++)
+    for (let i = 0; i < 1000; i++) ask({})
+    await vi.waitFor(() => expect(answers).toBeGreaterThanOrEqual(JOINS_PER_SECOND))
+    // The allowance comes back with time, so ask until one is answered.
+    await vi.waitFor(() => {
+      ask({ room: 'pond', player: 'duck' })
+      expect(lobby.rooms).toEqual(['pond'])
+    })
+    expect(answers).toBeLessThan(JOINS_PER_SECOND * 5)
   })
 
   it('passes the host role on, and deletes the room when it is empty', async () => {

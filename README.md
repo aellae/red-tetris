@@ -187,9 +187,11 @@ The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The 
 
 Room and player names take 1 to 16 letters, digits, hyphens or underscores. `assets` is not available as a room name, in upper or lower case.
 
-To keep one client from overloading the server, a room takes at most 8 players, there can be 100 rooms at once, and each player can send 100 inputs per second. Joining beyond a limit is refused with a reason, and extra inputs are ignored. If an error happens in a round, it is logged and only that round ends, without a winner. If the leaderboard file can't be read or written, that is logged too and the games go on.
+To keep one client from overloading the server, a room takes at most 8 players, there can be 100 rooms at once, and each connection can send 100 inputs and 5 join requests per second. Joining a full room or server is refused with a reason, and extra inputs and requests are ignored. If an error happens in a round, it is logged and only that round ends, without a winner. If the leaderboard file can't be read or written, that is logged too and the games go on.
 
 The page connects by WebSocket from the start, without socket.io's usual HTTP phase. Closing the connection counts as leaving the room, and a connection that goes silent is closed after about 10 seconds. A room is deleted when its last player leaves.
+
+When the server is stopped, with Ctrl+C or by Docker, it closes the connections, which ends all rounds as if everyone had left, and then the scores file. It waits at most 3 seconds for browsers that don't answer. The pages show "Connecting…" and join again by themselves when the server is back.
 
 ### Pieces and artwork
 
