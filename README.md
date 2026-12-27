@@ -28,6 +28,18 @@ npm start
 
 Then open `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. To play against someone, open the same room with a different player name.
 
+### With make
+
+| Command | What it does |
+| --- | --- |
+| `make` | Installs the packages and builds, only if something changed |
+| `make run` | Builds if needed, then starts the game |
+| `make clean` | Removes test reports and caches |
+| `make fclean` | Also removes the build and the packages. Saved scores and `.env` are kept |
+| `make re` | Rebuilds everything from scratch |
+| `make dev`, `make lint`, `make test`, `make e2e` | Development server, ESLint, unit tests with coverage, end-to-end tests |
+| `make up`, `make down` | Starts and stops the game with Docker |
+
 ### Scripts
 
 | Command | What it does |
