@@ -1,18 +1,37 @@
+import type { UnknownAction } from '@reduxjs/toolkit'
+import flyd from 'flyd'
+import mergeAll from 'flyd/module/mergeall'
 import { requestJoin } from './actions.ts'
 import { gameUpdated } from './gameSlice.ts'
 import { leaderboardUpdated } from './leaderboardSlice.ts'
 import { spectrumsUpdated } from './opponentsSlice.ts'
 import { connectionLost, gameOver, roomUpdated } from './roomSlice.ts'
-import type { AppStore, GameSocket } from './store.ts'
+import type { AppStore, AppThunk, GameSocket } from './store.ts'
+import { type MessageName, type Payload, messages } from './streams.ts'
 
-/** Turns socket events into Redux actions, so components only ever read the store. */
+type AppAction = UnknownAction | AppThunk
+
+/**
+ * Merges all server messages into one stream of Redux actions, so components only ever read
+ * the store.
+ */
 export const bindSocket = (socket: GameSocket, store: AppStore) => {
-  // Also runs when socket.io reconnects by itself, which joins the room again.
-  socket.on('connect', () => store.dispatch(requestJoin()))
-  socket.on('disconnect', () => store.dispatch(connectionLost()))
-  socket.on('room:state', (state) => store.dispatch(roomUpdated(state)))
-  socket.on('game:state', (state) => store.dispatch(gameUpdated(state)))
-  socket.on('game:spectrums', (spectrums) => store.dispatch(spectrumsUpdated(spectrums)))
-  socket.on('leaderboard', (entries) => store.dispatch(leaderboardUpdated(entries)))
-  socket.on('game:over', (result) => store.dispatch(gameOver(result)))
+  const actionsFor = <Name extends MessageName>(
+    name: Name,
+    toAction: (payload: Payload<Name>) => AppAction,
+  ) => flyd.map(toAction, messages(socket, name))
+
+  const actions = mergeAll([
+    // Also runs when socket.io reconnects by itself, which joins the room again.
+    actionsFor('connect', () => requestJoin()),
+    actionsFor('disconnect', () => connectionLost()),
+    actionsFor('room:state', roomUpdated),
+    actionsFor('game:state', gameUpdated),
+    actionsFor('game:spectrums', spectrumsUpdated),
+    actionsFor('leaderboard', leaderboardUpdated),
+    actionsFor('game:over', gameOver),
+  ])
+  flyd.on((action) => {
+    store.dispatch(action)
+  }, actions)
 }

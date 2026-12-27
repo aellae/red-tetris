@@ -113,9 +113,18 @@ The 10 best scores of all rooms are shown on the home page and between rounds. T
 | Area | Choice |
 | --- | --- |
 | Language | TypeScript |
-| Client | React, Redux Toolkit, React Router, CSS Modules |
+| Client | React, Redux Toolkit, React Router, flyd, CSS Modules |
 | Server | Node.js, Express, socket.io |
 | Build and tests | Vite, Vitest, React Testing Library |
+
+### Streams (bonus)
+
+The client treats key presses and server messages as [flyd](https://github.com/paldepind/flyd) streams, which it filters, maps and merges:
+
+```
+key presses ─► game keys only ─► no unwanted repeats ─► inputs ──► server
+server messages ─► one Redux action each ─► merged ──► store ──► components
+```
 
 ### Network protocol
 
@@ -167,5 +176,5 @@ Started only when the mandatory part is complete and working.
 - [x] **Scoring:** points for lines cleared and drops
 - [x] **Leaderboard:** scores saved in SQLite
 - [x] **Game modes:** invisible pieces and increased gravity, chosen by the host
-- [ ] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
+- [x] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
 - [ ] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, so they can tilt, slide and fall off a narrow base, and the first stable tower to reach the target height wins

@@ -1,18 +1,8 @@
+import flyd from 'flyd'
 import { useEffect } from 'react'
-import type { Input } from '../shared/protocol.ts'
 import { sendInput } from './actions.ts'
 import { useAppDispatch } from './store.ts'
-
-const KEYS: Readonly<Record<string, Input>> = {
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowUp: 'rotate',
-  ArrowDown: 'softDrop',
-  Space: 'hardDrop',
-}
-
-/** Holding a key repeats these. Holding Space must not drop piece after piece. */
-const REPEATABLE: readonly Input[] = ['left', 'right', 'softDrop']
+import { keyPresses, toInputs } from './streams.ts'
 
 /** Sends the player's key presses to the server while `isActive`. */
 export const useControls = (isActive: boolean) => {
@@ -20,15 +10,11 @@ export const useControls = (isActive: boolean) => {
 
   useEffect(() => {
     if (!isActive) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      const input = KEYS[event.code]
-      if (!input || event.ctrlKey || event.metaKey || event.altKey) return
-      // Otherwise arrows and Space would also scroll the page.
-      event.preventDefault()
-      if (event.repeat && !REPEATABLE.includes(input)) return
-      dispatch(sendInput(input))
+    const keys = keyPresses(window)
+    flyd.on((input) => dispatch(sendInput(input)), toInputs(keys))
+    // Ending a stream also ends every stream derived from it.
+    return () => {
+      keys.end(true)
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
   }, [dispatch, isActive])
 }
