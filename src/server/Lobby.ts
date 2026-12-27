@@ -3,12 +3,15 @@ import type {
   ClientToServerEvents,
   JoinRefusal,
   JoinReply,
+  ScoreEntry,
   ServerToClientEvents,
 } from '../shared/protocol.ts'
+import { isRace } from '../shared/score.ts'
 import { Game } from './Game.ts'
 import { GameBroadcaster, type GameServer } from './GameBroadcaster.ts'
 import { GameError } from './GameError.ts'
 import { RoomList } from './RoomList.ts'
+import type { RoundResult } from './Round.ts'
 import type { ScoreStore } from './ScoreStore.ts'
 import { RateLimiter } from './RateLimiter.ts'
 import { isGameMode, isInput, parseJoinRequest } from './validation.ts'
@@ -43,7 +46,7 @@ export class Lobby {
     let game: Game | null = null
     const inputLimit = new RateLimiter(INPUTS_PER_SECOND)
 
-    socket.emit('leaderboard', this.#scores.top(LEADERBOARD_SIZE))
+    socket.emit('leaderboard', this.#scores.topOfEachMode(LEADERBOARD_SIZE))
     this.#roomList.show(socket)
 
     socket.on('room:join', (request: unknown, reply: unknown) => {
@@ -92,26 +95,30 @@ export class Lobby {
     game.on('change', () => {
       if (game.players.length === 0) this.#games.delete(room)
     })
-    game.on('over', () => this.#saveScores(game))
+    game.on('over', (result) => this.#saveScores(game, result))
     return game
   }
 
-  /**
-   * Nobody can join during a round, so everyone still here has played it.
-   * Only classic scores are saved, because modes are not equally hard.
-   */
-  #saveScores(game: Game): void {
-    if (game.mode !== 'classic') return
-    const played = game.players.filter(({ score }) => score > 0)
-    if (played.length === 0) return
+  /** Each mode has its own best scores, because modes are not equally hard. */
+  #saveScores(game: Game, result: RoundResult): void {
+    const entries = isRace(game.mode) ? winningTime(result) : points(game)
+    if (entries.length === 0) return
     try {
-      played.forEach(({ name, score }) => this.#scores.add({ name, score }))
-      this.#io.emit('leaderboard', this.#scores.top(LEADERBOARD_SIZE))
+      entries.forEach((entry) => this.#scores.add(game.mode, entry))
+      this.#io.emit('leaderboard', this.#scores.topOfEachMode(LEADERBOARD_SIZE))
     } catch (error) {
       // A full disk must not end the games in progress.
       console.error('Could not save scores', error)
     }
   }
 }
+
+/** Nobody can join during a round, so everyone still here has played it. */
+const points = (game: Game): readonly ScoreEntry[] =>
+  game.players.filter(({ score }) => score > 0).map(({ name, score }) => ({ name, score }))
+
+/** Empty without a winner, or when they only won because everyone else left. */
+const winningTime = ({ winner, seconds }: RoundResult): readonly ScoreEntry[] =>
+  winner && seconds !== null ? [{ name: winner.name, score: seconds }] : []
 
 const refuse = (reason: JoinRefusal) => ({ ok: false, reason }) as const

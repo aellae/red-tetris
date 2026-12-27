@@ -73,8 +73,8 @@ Our interpretation, where the subject is silent:
 
 - Each mode's look is a set of variables in `src/client/modes.css`, chosen by `data-mode`. Components use the variables and never check the mode for styling. Text placed directly on the page uses `--page-text`, because invisible mode has a dark page.
 - Scoring never decides the winner. The points are in `src/shared/score.ts` and in the README.
-- Modes: `GAME_MODES` in the protocol, chosen by the host with `game:start`. In invisible mode the server leaves landed blocks out of what it sends, so they can't be found in the browser. Only classic scores are saved.
-- Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save is logged and must never stop a game.
+- Modes: `GAME_MODES` in the protocol, chosen by the host with `game:start`. In invisible mode the server leaves landed blocks out of what it sends, so they can't be found in the browser. Each mode has its own best scores.
+- Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save is logged and must never stop a game. Towers is a race (`isRace`): its score is the winner's time in seconds, lowest first.
 - flyd: used only in `streams.ts`, `bindSocket.ts` and `useControls.ts`, and the streams feed Redux, which stays the only state store. Its last release is from 2018, but the subject recommends it by name, so keep it easy to replace.
 - Towers mode: `Tower` wraps Rapier 2D on the server; the client only places pictures with CSS. This is the one place where game logic is not pure functions, because a physics engine keeps state. Classic rules must stay pure.
 - Rapier runs in WebAssembly: free each `Tower` when its round ends or its player leaves, and never touch a removed body. Both mistakes crash the server.

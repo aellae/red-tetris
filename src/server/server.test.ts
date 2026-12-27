@@ -6,11 +6,11 @@ import type {
   GameMode,
   GameState,
   JoinReply,
+  Leaderboards,
   OpponentSpectrum,
   OpponentTower,
   RoomState,
   RoomSummary,
-  ScoreEntry,
   ServerToClientEvents,
   TowerState,
 } from '../shared/protocol.ts'
@@ -53,7 +53,7 @@ const newClient = () => {
     winner?: string | null
     tower?: TowerState | null
     opponentTowers?: readonly OpponentTower[]
-    leaderboard?: readonly ScoreEntry[]
+    leaderboards?: Leaderboards
     rooms?: readonly RoomSummary[]
     roomLists: number
     gameStates: number
@@ -67,7 +67,7 @@ const newClient = () => {
   socket.on('game:over', ({ winner }) => (seen.winner = winner))
   socket.on('tower:state', (state) => (seen.tower = state))
   socket.on('tower:opponents', (towers) => (seen.opponentTowers = towers))
-  socket.on('leaderboard', (entries) => (seen.leaderboard = entries))
+  socket.on('leaderboard', (leaderboards) => (seen.leaderboards = leaderboards))
   socket.on('rooms', (rooms) => {
     seen.rooms = rooms
     seen.roomLists++
@@ -333,9 +333,16 @@ describe('leaderboard', () => {
   }
 
   it('is sent on connecting, before joining a room', async () => {
-    scores.add({ name: 'cow', score: 70 })
+    scores.add('gravity', { name: 'cow', score: 70 })
     const visitor = newClient()
-    await vi.waitFor(() => expect(visitor.seen.leaderboard).toEqual([{ name: 'cow', score: 70 }]))
+    await vi.waitFor(() =>
+      expect(visitor.seen.leaderboards).toEqual({
+        classic: [],
+        invisible: [],
+        gravity: [{ name: 'cow', score: 70 }],
+        towers: [],
+      }),
+    )
   })
 
   it('saves the scores of a finished round and tells everyone', async () => {
@@ -346,8 +353,8 @@ describe('leaderboard', () => {
     duck.socket.emit('game:input', 'softDrop')
     await vi.waitFor(() => expect(duck.seen.game?.score).toBe(1))
     dropMany(pig)
-    await vi.waitFor(() => expect(visitor.seen.leaderboard).toHaveLength(2))
-    expect(visitor.seen.leaderboard).toEqual([
+    await vi.waitFor(() => expect(visitor.seen.leaderboards?.classic).toHaveLength(2))
+    expect(visitor.seen.leaderboards?.classic).toEqual([
       { name: 'pig', score: pig.seen.game!.score },
       { name: 'duck', score: 1 },
     ])
@@ -361,7 +368,7 @@ describe('leaderboard', () => {
     await vi.waitFor(() => expect(pig.seen.game?.score).toBeGreaterThan(0))
     pig.socket.close()
     await vi.waitFor(() => expect(duck.seen.winner).toBe('duck'))
-    expect(scores.top(10)).toEqual([])
+    expect(scores.top('classic', 10)).toEqual([])
   })
 
   it('does not stop the game when saving fails', async () => {
@@ -419,13 +426,32 @@ describe('modes', () => {
     expect(blocksSeen(duck)).toBe(4)
   })
 
-  it('saves no scores outside classic mode', async () => {
+  it('saves scores under the mode they were made in', async () => {
     const duck = await joined('pond', 'duck')
     duck.socket.emit('game:start', 'gravity')
     for (let i = 0; i < 60; i++) duck.socket.emit('game:input', 'hardDrop')
     await vi.waitFor(() => expect(duck.seen.winner).toBeNull())
-    expect(duck.seen.game!.score).toBeGreaterThan(0)
-    expect(scores.top(10)).toEqual([])
+    expect(scores.topOfEachMode(10)).toEqual({
+      classic: [],
+      invisible: [],
+      gravity: [{ name: 'duck', score: duck.seen.game!.score }],
+      towers: [],
+    })
+  })
+
+  it("saves the winner's time in towers mode, and not the points of an earlier round", async () => {
+    const duck = await joined('pond', 'duck')
+    await start('classic', duck)
+    for (let i = 0; i < 60; i++) duck.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(duck.seen.leaderboards?.classic).toHaveLength(1))
+
+    const hasHeld = vi.spyOn(Tower.prototype, 'hasHeld', 'get').mockReturnValue(true)
+    onTestFinished(() => hasHeld.mockRestore())
+    duck.socket.emit('game:start', 'towers')
+    // One tick of the physics.
+    await vi.waitFor(() =>
+      expect(duck.seen.leaderboards?.towers).toEqual([{ name: 'duck', score: 0.05 }]),
+    )
   })
 
   it('sends towers instead of fields in towers mode, and only the height of opponents', async () => {
@@ -444,6 +470,8 @@ describe('modes', () => {
 
     pig.socket.close()
     await vi.waitFor(() => expect(duck.seen.winner).toBe('duck'))
+    // Winning because everyone left is not a time.
+    expect(scores.top('towers', 10)).toEqual([])
     const cow = await joined('pond', 'cow')
     await vi.waitFor(() => expect(cow.seen.tower).toBeNull())
   })

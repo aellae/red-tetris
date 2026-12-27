@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { BOARD_WIDTH, createBoard } from '../shared/board.ts'
 import { spawnPiece } from '../shared/pieces.ts'
-import type { GameState, JoinReply, RoomState, TowerState } from '../shared/protocol.ts'
+import type { GameState, JoinReply, Leaderboards, RoomState, TowerState } from '../shared/protocol.ts'
 import { App } from './App.tsx'
 import { bindSocket } from './bindSocket.ts'
 import { type GameSocket, createStore } from './store.ts'
@@ -55,6 +55,14 @@ const renderJoined = (url: string, state?: Partial<RoomState>) => {
   return app
 }
 
+const leaderboards = (some: Partial<Leaderboards>): Leaderboards => ({
+  classic: [],
+  invisible: [],
+  gravity: [],
+  towers: [],
+  ...some,
+})
+
 const playing: Partial<RoomState> = {
   isRunning: true,
   players: [
@@ -86,16 +94,35 @@ describe('home page', () => {
 
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
     expect(screen.getByText(/No scores yet/)).toBeInTheDocument()
-    receive('leaderboard', [
+    const classic = [
       { name: 'pig', score: 300 },
       { name: 'pig', score: 50 },
-    ])
+    ]
+    receive('leaderboard', leaderboards({ classic }))
     const entries = screen.getAllByRole('listitem').map((item) => item.textContent)
     expect(entries).toEqual(['pig 300', 'pig 50'])
     expect(screen.queryByText(/No scores yet/)).not.toBeInTheDocument()
 
     unmount()
     expect(socket.disconnect).toHaveBeenCalledOnce()
+  })
+
+  it('shows the best scores of the chosen mode, as times for towers', () => {
+    const { receive } = renderAt('/')
+    receive(
+      'leaderboard',
+      leaderboards({
+        classic: [{ name: 'pig', score: 300 }],
+        towers: [{ name: 'cow', score: 42.5 }],
+      }),
+    )
+    const choose = (mode: string) =>
+      fireEvent.change(screen.getByLabelText('Show best scores for'), { target: { value: mode } })
+    choose('towers')
+    expect(screen.getByRole('listitem')).toHaveTextContent('cow 42.5 s')
+    choose('gravity')
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.getByText(/No scores yet/)).toBeInTheDocument()
   })
 
   const fillIn = (room: string, player: string) => {
@@ -384,12 +411,21 @@ describe('lobby', () => {
     expect(screen.queryByText('pig wins!')).not.toBeInTheDocument()
   })
 
-  it('shows the best scores between rounds only', () => {
+  it('shows the best scores between rounds only, for the mode just played', () => {
     const { receive } = renderJoined('/pond/duck')
-    receive('leaderboard', [{ name: 'pig', score: 300 }])
-    expect(screen.getByRole('list', { name: 'Best scores' })).toBeInTheDocument()
-    receive('room:state', roomState({ isRunning: true }))
-    expect(screen.queryByRole('list', { name: 'Best scores' })).not.toBeInTheDocument()
+    receive(
+      'leaderboard',
+      leaderboards({
+        classic: [{ name: 'pig', score: 300 }],
+        gravity: [{ name: 'cow', score: 70 }],
+      }),
+    )
+    const list = () => screen.queryByRole('list', { name: 'Best scores' })
+    expect(list()).toHaveTextContent('pig 300')
+    receive('room:state', roomState({ isRunning: true, mode: 'gravity' }))
+    expect(list()).not.toBeInTheDocument()
+    receive('room:state', roomState({ mode: 'gravity' }))
+    expect(list()).toHaveTextContent('cow 70')
   })
 
   it('has no winner to announce after a solo game or a draw', () => {

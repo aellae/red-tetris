@@ -1,21 +1,40 @@
+import { useState } from 'react'
+import { GAME_MODES, type GameMode } from '../shared/protocol.ts'
+import { isRace } from '../shared/score.ts'
 import { AnimalPicture } from './AnimalPicture.tsx'
 import cardStyles from './Card.module.css'
 import styles from './Leaderboard.module.css'
+import { MODE_TEXTS } from './modes.ts'
 import { useAppSelector } from './store.ts'
 
-/** The best scores of all rooms. */
-export const Leaderboard = () => {
-  const entries = useAppSelector((state) => state.leaderboard)
+type Props = Readonly<{ initialMode?: GameMode }>
+
+/** The best scores of all rooms, for one mode at a time. */
+export const Leaderboard = ({ initialMode = 'classic' }: Props) => {
+  const [mode, setMode] = useState(initialMode)
+  const entries = useAppSelector((state) => state.leaderboard[mode])
 
   return (
     <section className={cardStyles.card}>
       <h3 id="leaderboard">Best scores</h3>
+      <select
+        className={styles.mode}
+        aria-label="Show best scores for"
+        value={mode}
+        onChange={(event) => setMode(event.target.value as GameMode)}
+      >
+        {GAME_MODES.map((option) => (
+          <option key={option} value={option}>
+            {MODE_TEXTS[option].name}
+          </option>
+        ))}
+      </select>
       {entries.length === 0 && (
         <div className={styles.empty}>
           <span className={styles.rabbit}>
             <AnimalPicture kind="O" x={0} y={0} rotation={0} />
           </span>
-          <p>No scores yet. Play a classic round to set the first one!</p>
+          <p>No scores yet. Play a round in this mode to set the first one!</p>
         </div>
       )}
       {entries.length > 0 && (
@@ -23,7 +42,7 @@ export const Leaderboard = () => {
           {entries.map(({ name, score }, index) => (
             // A name can appear several times, and entries never move without the list changing.
             <li key={index}>
-              <span className={styles.name}>{name}</span> <span>{score}</span>
+              <span className={styles.name}>{name}</span> <span>{isRace(mode) ? `${score.toFixed(1)} s` : score}</span>
             </li>
           ))}
         </ol>

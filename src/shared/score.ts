@@ -1,3 +1,8 @@
+import type { GameMode } from './protocol.ts'
+
+/** A race is scored by the winner's time, so the lowest score is the best. */
+export const isRace = (mode: GameMode): boolean => mode === 'towers'
+
 const LINE_POINTS = [0, 100, 300, 500, 800]
 
 /** Clearing several lines at once is worth more than clearing them one by one. */

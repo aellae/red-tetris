@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { ScoreEntry } from '../shared/protocol.ts'
+import type { GameMode, Leaderboards, ScoreEntry } from '../shared/protocol.ts'
+import { isRace } from '../shared/score.ts'
 
 /** Saves scores in an SQLite file, so they outlive the server. */
 export class ScoreStore {
@@ -16,23 +17,47 @@ export class ScoreStore {
         id INTEGER PRIMARY KEY,
         name TEXT NOT NULL,
         score INTEGER NOT NULL,
-        played_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        played_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        mode TEXT NOT NULL DEFAULT 'classic'
       );
-      CREATE INDEX IF NOT EXISTS scores_by_score ON scores (score DESC, id);
+    `)
+    this.#addMissingMode()
+    this.#db.exec(`
+      DROP INDEX IF EXISTS scores_by_score;
+      CREATE INDEX IF NOT EXISTS scores_by_mode ON scores (mode, score);
     `)
   }
 
-  add({ name, score }: ScoreEntry): void {
+  /** Files from before each mode had its own scores only hold classic ones. */
+  #addMissingMode(): void {
+    const columns = this.#db.prepare('PRAGMA table_info(scores)').all()
+    if (columns.some(({ name }) => name === 'mode')) return
+    this.#db.exec("ALTER TABLE scores ADD COLUMN mode TEXT NOT NULL DEFAULT 'classic'")
+  }
+
+  add(mode: GameMode, { name, score }: ScoreEntry): void {
     // Placeholders keep names as data: they can never be run as SQL.
-    this.#db.prepare('INSERT INTO scores (name, score) VALUES (?, ?)').run(name, score)
+    this.#db
+      .prepare('INSERT INTO scores (mode, name, score) VALUES (?, ?, ?)')
+      .run(mode, name, score)
   }
 
   /** Best first. When scores are equal, whoever got there first stays ahead. */
-  top(count: number): readonly ScoreEntry[] {
+  top(mode: GameMode, count: number): readonly ScoreEntry[] {
+    const order = isRace(mode) ? 'ASC' : 'DESC'
     return this.#db
-      .prepare('SELECT name, score FROM scores ORDER BY score DESC, id LIMIT ?')
-      .all(count)
+      .prepare(`SELECT name, score FROM scores WHERE mode = ? ORDER BY score ${order}, id LIMIT ?`)
+      .all(mode, count)
       .map((row) => ({ name: String(row.name), score: Number(row.score) }))
+  }
+
+  topOfEachMode(count: number): Leaderboards {
+    return {
+      classic: this.top('classic', count),
+      invisible: this.top('invisible', count),
+      gravity: this.top('gravity', count),
+      towers: this.top('towers', count),
+    }
   }
 
   close(): void {

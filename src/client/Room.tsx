@@ -77,7 +77,7 @@ const Lobby = () => {
         {!room.isRunning && !isHost && (
           <p className={cardStyles.card}>Waiting for {room.host} to start</p>
         )}
-        {!room.isRunning && <Leaderboard />}
+        {!room.isRunning && <Leaderboard initialMode={room.mode} />}
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { dropScore, lineScore } from './score.ts'
+import { GAME_MODES } from './protocol.ts'
+import { dropScore, isRace, lineScore } from './score.ts'
 
 it.each([
   [0, 0],
@@ -14,4 +15,8 @@ it.each([
 it('gives 1 point per row for a soft drop and 2 for a hard drop', () => {
   expect(dropScore('softDrop', 1)).toBe(1)
   expect(dropScore('hardDrop', 18)).toBe(36)
+})
+
+it('only treats towers as a race', () => {
+  expect(GAME_MODES.filter(isRace)).toEqual(['towers'])
 })

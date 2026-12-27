@@ -56,7 +56,10 @@ export type OpponentSpectrum = Readonly<{
   spectrum: readonly number[]
   score: number
 }>
+/** `score` is in points, or in seconds for a mode that is a race. */
 export type ScoreEntry = Readonly<{ name: string; score: number }>
+/** The best scores of each mode, best first. */
+export type Leaderboards = Readonly<Record<GameMode, readonly ScoreEntry[]>>
 export type GameResult = Readonly<{
   winner: string | null
   /** The winner's time, in modes that are a race. */
@@ -96,7 +99,7 @@ export type ServerToClientEvents = {
   'tower:opponents': (towers: readonly OpponentTower[]) => void
   'game:over': (result: GameResult) => void
   /** Sent on connecting, and to everyone when a new score is saved. */
-  leaderboard: (entries: readonly ScoreEntry[]) => void
+  leaderboard: (leaderboards: Leaderboards) => void
   /** The public rooms. Sent on connecting and when they change, until the player joins a room. */
   rooms: (rooms: readonly RoomSummary[]) => void
 }

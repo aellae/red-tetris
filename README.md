@@ -111,12 +111,14 @@ In towers mode, inspired by Tricky Towers, pieces have real physics: they land o
 - Pieces that fall off are lost, but nobody is eliminated. If all opponents leave, the player who stays wins.
 - If nobody presses a key for 60 seconds, the round ends without a winner, so that an abandoned round doesn't keep the room closed.
 - Pieces enter from the left and the right in turn, and miss the platform unless you steer them.
-- Pieces move sideways by half squares. There are no lines, penalties or scores.
+- Pieces move sideways by half squares. There are no lines, penalties or points.
 - You see each opponent's name and height instead of a spectrum.
 
 ### Leaderboard (bonus)
 
-The 10 best scores of all rooms are shown on the home page and between rounds. They are kept in an SQLite file. When a round ends, the score of everyone still in the room is saved, unless it is 0. Only classic rounds count, because the modes are not equally hard. There are no accounts, so the same name can appear several times.
+Each mode has its own 10 best scores of all rooms, because the modes are not equally hard. They are shown on the home page and between rounds, where the list starts on the mode just played. They are kept in an SQLite file.
+
+When a round ends, the score of everyone still in the room is saved, unless it is 0. Towers mode has no points, so it ranks the winners' times instead, fastest first. A win because everyone else left has no time and is not saved. There are no accounts, so the same name can appear several times.
 
 ## Architecture
 
@@ -170,7 +172,7 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 | Server → client | `tower:state` | Towers mode: the player's own pieces, next piece, height and hold time |
 | Server → client | `tower:opponents` | Towers mode: name and height of each opponent |
 | Server → client | `game:over` | Winner, if there is one, and their time in towers mode |
-| Server → client | `leaderboard` | The 10 best scores. Sent on connecting, and to everyone when scores are saved |
+| Server → client | `leaderboard` | The 10 best scores of each mode. Sent on connecting, and to everyone when scores are saved |
 | Server → client | `rooms` | The public rooms: name, number of players, and whether they are running or full. Sent on connecting and when that changes, to those who are not in a room |
 
 The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The server checks everything a client sends and ignores or refuses what is invalid. State is only sent to a player when it differs from what they were last sent.
@@ -216,7 +218,7 @@ Each game mode is a `Round`: `ClassicRound` covers classic, invisible and heavy 
 Started only when the mandatory part is complete and working.
 
 - [x] **Scoring:** points for lines cleared and drops
-- [x] **Leaderboard:** scores saved in SQLite
+- [x] **Leaderboard:** scores saved in SQLite, separately for each mode
 - [x] **Game modes:** invisible pieces and increased gravity, chosen by the host
 - [x] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
 - [x] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, and the first tower to hold the target line wins
