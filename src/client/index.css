@@ -31,6 +31,9 @@
   --fill-T: #fbc58a;
   --fill-Z: #d9c4ee;
 
+  /* The system's grey scrollbars don't match. The frame colour also shows on a dark page. */
+  scrollbar-color: var(--frame) transparent;
+
   /* Fits 20 rows, plus the headings, in the window height. */
   --board-square: clamp(14px, min(4.1dvh, 6vw), 40px);
   --square: var(--board-square);

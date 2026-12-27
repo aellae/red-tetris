@@ -21,7 +21,7 @@ export const Leaderboard = ({ initialMode = 'classic' }: Props) => {
       {/* Not a <select>: the system draws its open list, so it can't have our look. */}
       <fieldset className={styles.modes} aria-label="Show best scores for">
         {GAME_MODES.map((option) => (
-          <label key={option} className={styles.mode} title={MODE_TEXTS[option].name}>
+          <label key={option} className={styles.mode}>
             <ModeBadge mode={option} isScene />
             <input
               type="radio"
