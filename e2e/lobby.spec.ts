@@ -1,0 +1,91 @@
+import { expect, fallingPiece, lose, start, test } from './game.ts'
+
+test('the first player is host, and the others wait', async ({ join }) => {
+  const duck = await join('duck')
+  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  const pig = await join('pig')
+  await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
+  await expect(pig.getByRole('button')).toHaveCount(0)
+  await expect(duck.getByRole('list', { name: 'Players' })).toContainText('pig')
+
+  await start('classic', duck, pig)
+  // Both get the same piece in the same place.
+  const [first, second] = [await fallingPiece(duck), await fallingPiece(pig)]
+  expect(first.x).toBe(second.x)
+})
+
+test('a taken name is refused until it is free again', async ({ join }) => {
+  const duck = await join('duck')
+  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  const other = await join('duck')
+  await expect(other.getByRole('alert')).toContainText('already has that name')
+  await duck.close()
+  await expect(async () => {
+    await other.getByRole('button', { name: 'Try again' }).click({ timeout: 1000 })
+    await expect(other.getByText('duck (host) (you)')).toBeVisible({ timeout: 1000 })
+  }).toPass()
+})
+
+test('nobody can join a running game, but they can join the next one', async ({ join }) => {
+  const duck = await join('duck')
+  await start('classic', duck)
+  const cat = await join('cat')
+  await expect(cat.getByRole('alert')).toContainText('A game is running')
+  await lose(duck)
+  await cat.getByRole('button', { name: 'Try again' }).click()
+  await expect(cat.getByText('Waiting for duck to start')).toBeVisible()
+})
+
+test('the host role passes on, before and during a game', async ({ join }) => {
+  const duck = await join('duck')
+  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  const pig = await join('pig')
+  await expect(pig.getByText('Waiting for duck')).toBeVisible()
+  const cat = await join('cat')
+  await expect(cat.getByText('Waiting for duck')).toBeVisible()
+  const cow = await join('cow')
+  await expect(cow.getByText('Waiting for duck')).toBeVisible()
+
+  await duck.close()
+  await expect(pig.getByRole('button', { name: 'Start' })).toBeVisible()
+  await start('classic', pig, cat, cow)
+
+  await pig.close()
+  await expect(cat.getByText('cat (host) (you)')).toBeVisible()
+  await expect(cat.getByText('Mode: Classic')).toBeVisible()
+  await lose(cow)
+  await expect(cat.getByText('cat wins!')).toBeVisible()
+  await start('classic', cat, cow)
+})
+
+test('leaving the page leaves the room, and the Back button returns to it', async ({ join }) => {
+  const duck = await join('duck')
+  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  const pig = await join('pig')
+  const players = duck.getByRole('list', { name: 'Players' })
+  await expect(players).toContainText('pig')
+  await pig.goto('/')
+  await expect(pig.getByText('to join a game')).toBeVisible()
+  await expect(players).not.toContainText('pig')
+  await pig.goBack()
+  await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
+  await expect(players).toContainText('pig')
+})
+
+test('the page connects by WebSocket only, never over HTTP first', async ({ join }) => {
+  // Leaving while switching from HTTP to WebSocket used to leave a ghost in the room.
+  const page = await join('duck')
+  await expect(page.getByText('duck (host) (you)')).toBeVisible()
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  await page.reload()
+  await expect(page.getByText('duck (host) (you)')).toBeVisible()
+  expect(requests.length).toBeGreaterThan(0)
+  expect(requests.filter((url) => url.includes('transport=polling'))).toEqual([])
+})
+
+test('an invalid name is explained', async ({ join }) => {
+  const page = await join('not.valid')
+  await expect(page.getByRole('alert')).toContainText('1 to 16 letters')
+  await expect(page.getByRole('button')).toHaveCount(0)
+})

@@ -15,7 +15,7 @@ const noForbiddenElements = {
 }
 
 export default defineConfig(
-  globalIgnores(['dist', 'coverage', 'art']),
+  globalIgnores(['dist', 'coverage', 'art', 'test-results', 'playwright-report']),
   js.configs.recommended,
   tseslint.configs.recommended,
   {
@@ -40,7 +40,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/server/**/*.ts', '*.config.{js,ts}'],
+    files: ['src/server/**/*.ts', 'e2e/**/*.ts', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
 )

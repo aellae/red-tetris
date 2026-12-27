@@ -29,6 +29,7 @@ Breaking one of these can fail the project.
 - `src/server`: Express, socket.io, classes. The classes hold state and call the shared engine; they don't reimplement its logic.
 - `src/client`: React function components, Redux Toolkit, CSS Modules. Renders server state and sends inputs. It never computes game outcomes.
 - The server is authoritative. Validate every client payload at runtime, because TypeScript types don't protect the socket boundary.
+- The client uses `transports: ['websocket']`. Don't go back to the default: a player who left while socket.io switched from HTTP stayed in the room for 45 seconds.
 - Type both socket.io ends with the event maps in `src/shared`.
 - Each `Game` owns its piece sequence, which all its players read by index. Players must get identical pieces and spawn positions, even at different times.
 - Static files are matched before the `/<room>/<player_name>` fallback. Reserve room names that would collide with asset paths or `socket.io`.
@@ -82,6 +83,7 @@ See the README for the full list.
 
 - `npm run dev`, `npm run build`, `npm test`, `npm run coverage`, `npm run lint`
 - One test file: `npx vitest run <path>`
+- End to end: `npm run e2e`, or one browser with `npm run e2e -- --project=firefox`. Run it after changing the protocol, the page or the controls.
 
 Tooling constraints:
 

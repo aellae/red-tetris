@@ -37,6 +37,7 @@ Then open `http://localhost:3000/<room>/<player_name>`, for example <http://loca
 | `npm start` | Runs the production build |
 | `npm test` | Runs the unit tests |
 | `npm run coverage` | Runs the tests and fails if coverage is below the required levels |
+| `npm run e2e` | Plays the built game in Chrome, Firefox and Safari's engine. Needs `npx playwright install` once |
 | `npm run lint` | Runs ESLint |
 
 ### Environment variables
@@ -124,7 +125,7 @@ The 10 best scores of all rooms are shown on the home page and between rounds. T
 | Language | TypeScript |
 | Client | React, Redux Toolkit, React Router, flyd, CSS Modules |
 | Server | Node.js, Express, socket.io, Rapier 2D (towers mode physics) |
-| Build and tests | Vite, Vitest, React Testing Library |
+| Build and tests | Vite, Vitest, React Testing Library, Playwright |
 
 ### Streams (bonus)
 
@@ -156,7 +157,7 @@ The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The 
 
 Room and player names take 1 to 16 letters, digits, hyphens or underscores. `assets` is not available as a room name.
 
-Closing the connection counts as leaving the room. A room is deleted when its last player leaves.
+The page connects by WebSocket from the start, without socket.io's usual HTTP phase. Closing the connection counts as leaving the room, and a connection that goes silent is closed after about 10 seconds. A room is deleted when its last player leaves.
 
 ### Pieces and artwork
 
@@ -169,6 +170,8 @@ Each game mode is a `Round`: `ClassicRound` covers classic, invisible and heavy 
 ## Testing
 
 `npm run coverage` enforces the subject's minimums: 70% of statements, functions and lines, and 50% of branches.
+
+`npm run e2e` runs the end-to-end tests in `e2e/`. They start the real server and play through the keyboard, with a separate browser session for each player: joining, host changes, a full match with penalties, every mode, and a server restart in the middle of a session. A smaller test does the same against `npm run dev`.
 
 ## Roadmap
 
