@@ -4,7 +4,7 @@ An online multiplayer Tetris written entirely in TypeScript, with pastel animal 
 
 This is a 42 school project, based on version 5.4 of the subject.
 
-> **Status:** the project setup is done, but the game is not playable yet. See the [roadmap](#roadmap).
+> **Status:** the game is playable, but opponents' spectrums are not shown yet and pieces are plain blocks. See the [roadmap](#roadmap).
 
 ## Getting started
 
@@ -131,7 +131,7 @@ Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, S
 - [x] Board and piece engine, with tests
 - [x] `Game`, `Player` and `Piece` classes, and the server loop
 - [x] Rooms: joining by URL, host role, start and restart
-- [ ] Client: board, controls, lobby, game over
+- [x] Client: board, controls, lobby, game over
 - [ ] Multiplayer: spectrums, penalty rows, winner
 - [ ] Animal artwork
 

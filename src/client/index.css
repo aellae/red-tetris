@@ -1,3 +1,11 @@
+:root {
+  --outline: #6b4a2f;
+
+  /* Fits 20 rows, plus the headings, in the window height. */
+  --board-square: clamp(14px, min(3.8dvh, 6vw), 36px);
+  --square: var(--board-square);
+}
+
 *,
 *::before,
 *::after {
@@ -7,6 +15,21 @@
 
 body {
   background: #fdeeea;
-  color: #6b4a2f;
+  color: var(--outline);
   font-family: ui-rounded, 'Nunito', system-ui, sans-serif;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: 3px solid var(--outline);
+  border-radius: 12px;
+  background: #fbeb8f;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #fff3ad;
 }

@@ -4,10 +4,24 @@
   justify-items: center;
 }
 
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: center;
+}
+
+.lobby {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  width: 12rem;
+}
+
 .players {
   display: grid;
   gap: 0.25rem;
   padding: 0;
   list-style: none;
-  text-align: center;
+  overflow-wrap: anywhere;
 }

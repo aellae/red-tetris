@@ -1,4 +1,5 @@
 import { requestJoin } from './actions.ts'
+import { gameUpdated } from './gameSlice.ts'
 import { connectionLost, gameOver, roomUpdated } from './roomSlice.ts'
 import type { AppStore, GameSocket } from './store.ts'
 
@@ -8,5 +9,6 @@ export const bindSocket = (socket: GameSocket, store: AppStore) => {
   socket.on('connect', () => store.dispatch(requestJoin()))
   socket.on('disconnect', () => store.dispatch(connectionLost()))
   socket.on('room:state', (state) => store.dispatch(roomUpdated(state)))
+  socket.on('game:state', (state) => store.dispatch(gameUpdated(state)))
   socket.on('game:over', (result) => store.dispatch(gameOver(result)))
 }

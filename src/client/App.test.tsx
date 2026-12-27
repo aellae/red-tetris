@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import type { JoinReply, RoomState } from '../shared/protocol.ts'
+import { BOARD_WIDTH, createBoard } from '../shared/board.ts'
+import { spawnPiece } from '../shared/pieces.ts'
+import type { GameState, JoinReply, RoomState } from '../shared/protocol.ts'
 import { App } from './App.tsx'
 import { bindSocket } from './bindSocket.ts'
 import { type GameSocket, createStore } from './store.ts'
@@ -49,6 +51,26 @@ const renderJoined = (url: string, state?: Partial<RoomState>) => {
   app.answerJoin({ ok: true })
   return app
 }
+
+const playing: Partial<RoomState> = {
+  isRunning: true,
+  players: [
+    { name: 'duck', isPlaying: true },
+    { name: 'pig', isPlaying: true },
+  ],
+}
+
+const gameState = (state: Partial<GameState> = {}): GameState => ({
+  board: createBoard(),
+  piece: spawnPiece('T', BOARD_WIDTH),
+  nextKind: 'I',
+  ...state,
+})
+
+const colouredSquares = (label: string) =>
+  [...screen.getByRole('img', { name: label }).children]
+    .map((square) => (square as HTMLElement).dataset.square)
+    .filter(Boolean)
 
 it('explains how to join on the home page, without connecting', () => {
   const { socket } = renderAt('/')
@@ -122,7 +144,6 @@ describe('lobby', () => {
 
   it('shows the result until the next round starts', () => {
     const { receive } = renderJoined('/pond/duck', { isRunning: true })
-    expect(screen.getByText('Game running')).toBeInTheDocument()
     receive('room:state', roomState())
     receive('game:over', { winner: 'pig' })
     expect(screen.getByText('pig wins!')).toBeInTheDocument()
@@ -136,5 +157,57 @@ describe('lobby', () => {
     const { receive } = renderJoined('/pond/duck')
     receive('game:over', { winner: null })
     expect(screen.getByText('Game over')).toBeInTheDocument()
+  })
+})
+
+describe('playing', () => {
+  const renderPlaying = () => {
+    const app = renderJoined('/pond/duck', playing)
+    app.receive('game:state', gameState())
+    app.socket.emit.mockClear()
+    return app
+  }
+
+  it('draws the falling piece and the next one', () => {
+    renderPlaying()
+    expect(colouredSquares('Your board')).toEqual(['T', 'T', 'T', 'T'])
+    expect(colouredSquares('Next piece')).toEqual(['I', 'I', 'I', 'I'])
+  })
+
+  it.each([
+    ['ArrowLeft', 'left'],
+    ['ArrowRight', 'right'],
+    ['ArrowUp', 'rotate'],
+    ['ArrowDown', 'softDrop'],
+    ['Space', 'hardDrop'],
+  ])('sends %s as %s and stops the page from scrolling', (code, input) => {
+    const { socket } = renderPlaying()
+    // fireEvent returns false when the default action was prevented.
+    expect(fireEvent.keyDown(window, { code })).toBe(false)
+    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('game:input', input)
+  })
+
+  it('repeats movement while a key is held, but not drops or turns', () => {
+    const { socket } = renderPlaying()
+    for (const code of ['ArrowLeft', 'Space', 'ArrowUp']) {
+      fireEvent.keyDown(window, { code, repeat: true })
+    }
+    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('game:input', 'left')
+  })
+
+  it('leaves other keys and browser shortcuts alone', () => {
+    const { socket } = renderPlaying()
+    expect(fireEvent.keyDown(window, { code: 'KeyA' })).toBe(true)
+    expect(fireEvent.keyDown(window, { code: 'ArrowLeft', metaKey: true })).toBe(true)
+    expect(socket.emit).not.toHaveBeenCalled()
+  })
+
+  it('stops listening to keys and says so once the player is out', () => {
+    const { socket, receive } = renderPlaying()
+    receive('room:state', roomState({ isRunning: true }))
+    receive('game:state', gameState({ piece: null, nextKind: null }))
+    expect(screen.getByText(/You’re out/)).toBeInTheDocument()
+    expect(fireEvent.keyDown(window, { code: 'Space' })).toBe(true)
+    expect(socket.emit).not.toHaveBeenCalled()
   })
 })

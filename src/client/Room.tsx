@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useParams } from 'react-router'
 import type { JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin, startGame } from './actions.ts'
+import { Field } from './Field.tsx'
 import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
 
@@ -31,9 +32,10 @@ const Lobby = () => {
   const { request, room, result } = useAppSelector((state) => state.room)
   if (!room) return null
   const isHost = room.host === request?.player
+  const isPlaying = room.players.some((p) => p.name === request?.player && p.isPlaying)
 
   return (
-    <>
+    <div className={styles.lobby}>
       <ul className={styles.players} aria-label="Players">
         {room.players.map(({ name }) => (
           <li key={name}>
@@ -44,14 +46,14 @@ const Lobby = () => {
         ))}
       </ul>
       {result && <p>{result.winner ? `${result.winner} wins!` : 'Game over'}</p>}
-      {room.isRunning && <p>Game running</p>}
+      {room.isRunning && !isPlaying && <p>You’re out! Waiting for the round to end</p>}
       {!room.isRunning && isHost && (
         <button type="button" onClick={() => dispatch(startGame())}>
           {result ? 'Play again' : 'Start'}
         </button>
       )}
       {!room.isRunning && !isHost && <p>Waiting for {room.host} to start</p>}
-    </>
+    </div>
   )
 }
 
@@ -72,7 +74,12 @@ export const Room = () => {
       <h2>{room}</h2>
       {status === 'connecting' && <p role="status">Connecting…</p>}
       {refusal && <Refusal reason={refusal} />}
-      {status === 'joined' && <Lobby />}
+      {status === 'joined' && (
+        <div className={styles.columns}>
+          <Field />
+          <Lobby />
+        </div>
+      )}
     </section>
   )
 }

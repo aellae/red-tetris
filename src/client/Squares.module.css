@@ -1,0 +1,48 @@
+.grid {
+  display: grid;
+  grid-auto-rows: var(--square);
+  width: max-content;
+}
+
+.square {
+  border-radius: 25%;
+}
+
+.square[data-square] {
+  border: 2px solid var(--outline);
+  background: var(--fill);
+}
+
+.square[data-square='I'] {
+  --fill: #cfe3a1;
+}
+
+.square[data-square='J'] {
+  --fill: #b9d9f5;
+}
+
+.square[data-square='L'] {
+  --fill: #fbeb8f;
+}
+
+.square[data-square='O'] {
+  --fill: #f9c6d0;
+}
+
+.square[data-square='S'] {
+  --fill: #bdeadd;
+}
+
+.square[data-square='T'] {
+  --fill: #fbc58a;
+}
+
+.square[data-square='Z'] {
+  --fill: #d9c4ee;
+}
+
+.square[data-square='penalty'] {
+  --fill: #b5a598;
+
+  border-radius: 0;
+}

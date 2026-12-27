@@ -1,4 +1,4 @@
-import type { JoinRequest } from '../shared/protocol.ts'
+import type { Input, JoinRequest } from '../shared/protocol.ts'
 import { entered, joined, left, refused } from './roomSlice.ts'
 import type { AppThunk } from './store.ts'
 
@@ -27,3 +27,9 @@ export const requestJoin = (): AppThunk => (dispatch, getState, socket) => {
 export const startGame = (): AppThunk => (_dispatch, _getState, socket) => {
   socket.emit('game:start')
 }
+
+export const sendInput =
+  (input: Input): AppThunk =>
+  (_dispatch, _getState, socket) => {
+    socket.emit('game:input', input)
+  }

@@ -2,6 +2,7 @@ import { type ThunkAction, type UnknownAction, configureStore } from '@reduxjs/t
 import { useDispatch, useSelector } from 'react-redux'
 import type { Socket } from 'socket.io-client'
 import type { ClientToServerEvents, ServerToClientEvents } from '../shared/protocol.ts'
+import { gameReducer } from './gameSlice.ts'
 import { roomReducer } from './roomSlice.ts'
 
 export type GameSocket = Pick<
@@ -12,7 +13,7 @@ export type GameSocket = Pick<
 /** Thunks receive the socket as an argument, so components never touch it. */
 export const createStore = (socket: GameSocket) =>
   configureStore({
-    reducer: { room: roomReducer },
+    reducer: { room: roomReducer, game: gameReducer },
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: socket } }),
   })
 
