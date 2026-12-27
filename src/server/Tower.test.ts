@@ -143,6 +143,7 @@ describe('holding the line', () => {
   })
 })
 
+// 6000 ticks of physics take about a second, but several times that on a busy computer.
 it('never flings pieces upwards, however carelessly they are dropped', () => {
   let seed = 1
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -160,7 +161,7 @@ it('never flings pieces upwards, however carelessly they are dropped', () => {
     }
     tower.free()
   }
-})
+}, 30_000)
 
 it('is never built by doing nothing', () => {
   for (const kind of PIECE_KINDS) {

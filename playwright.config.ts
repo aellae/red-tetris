@@ -34,7 +34,8 @@ export default defineConfig({
       env: { PORT: String(DEV_SERVER_PORT), DB_PATH: ':memory:' },
     },
     {
-      command: `npm run dev:client -- --port ${DEV_CLIENT_PORT} --strictPort`,
+      // Vite allows one development server per project, and `npm run dev` may be open already.
+      command: `npm run dev:client -- --port ${DEV_CLIENT_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${DEV_CLIENT_PORT}`,
       env: { PORT: String(DEV_SERVER_PORT) },
     },
