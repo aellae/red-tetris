@@ -1,0 +1,87 @@
+/*
+ * The look of each game mode, as variables. An element with data-mode gets that mode's look.
+ * On <main>, the :root:has() selectors also give it to <body>, which draws the page background.
+ * Patterns are in em, so a badge with a small font shows the same pattern in miniature.
+ */
+
+/* Classic, and every page outside a room: confetti. */
+:root,
+[data-mode='classic'] {
+  --page: #fdeeea;
+  --page-text: var(--outline);
+
+  /* Four colours of dots, each a quarter of the pattern away from the others. */
+  --page-pattern:
+    radial-gradient(circle, #b9d9f5 0.25em, transparent 0.3em) 0 0 / 8em 8em,
+    radial-gradient(circle, #f9c6d0 0.25em, transparent 0.3em) 4em 4em / 8em 8em,
+    radial-gradient(circle, #fbeb8f 0.25em, transparent 0.3em) 4em 0 / 8em 8em,
+    radial-gradient(circle, #bdeadd 0.25em, transparent 0.3em) 0 4em / 8em 8em;
+
+  --board: var(--surface);
+
+  /* Faint dots where every second pair of columns and rows meet, to help line pieces up. */
+  --board-pattern: radial-gradient(circle, rgb(251 197 138 / 60%) 2px, transparent 3px);
+  --accent: #fbeb8f;
+  --accent-hover: #fff3ad;
+  --accent-active: #f3d95c;
+  --radius: 12px;
+}
+
+/* Invisible: a starry night, where things are hard to see. */
+:root:has(main[data-mode='invisible']),
+[data-mode='invisible'] {
+  --page: #3d3965;
+  --page-text: #fdf6e3;
+  --page-pattern:
+    radial-gradient(circle, #fbeb8f 0.16em, transparent 0.2em) 0 0 / 9em 9em,
+    radial-gradient(circle, #d9c4ee 0.1em, transparent 0.14em) 3em 5em / 7em 7em,
+    radial-gradient(circle, #fffdfb 0.08em, transparent 0.12em) 5em 2em / 5em 6em;
+  --board: #57518a;
+  --board-pattern: radial-gradient(circle, rgb(251 235 143 / 45%) 1.5px, transparent 2.5px);
+  --accent: #d9c4ee;
+  --accent-hover: #e8daf6;
+  --accent-active: #c3a6e0;
+  --radius: 20px;
+}
+
+/* Heavy gravity: everything rushes down, and the corners are heavy blocks. */
+:root:has(main[data-mode='gravity']),
+[data-mode='gravity'] {
+  --page: #ffd9b8;
+  --page-text: var(--outline);
+  --page-pattern:
+    radial-gradient(0.18em 2.4em, #f8b183 80%, transparent) 0 0 / 5em 9em,
+    radial-gradient(0.14em 1.5em, #fff1e2 80%, transparent) 2.5em 4em / 5em 9em,
+    radial-gradient(0.12em 1em, #f3a6a0 80%, transparent) 1.2em 6em / 10em 9em;
+  --board: #fff6ec;
+
+  /* Vertical lines between every second pair of columns, in place of the dots. */
+  --board-pattern: linear-gradient(
+    90deg,
+    transparent calc(50% - 1px),
+    rgb(248 177 131 / 55%) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+  --accent: #fbb078;
+  --accent-hover: #ffc599;
+  --accent-active: #f09a5a;
+  --radius: 3px;
+}
+
+/* Towers: up in the clouds. There is no grid, so the board has no marks. */
+:root:has(main[data-mode='towers']),
+[data-mode='towers'] {
+  --page: #c5e5f8;
+  --page-text: var(--outline);
+  --page-pattern:
+    radial-gradient(1.5em 0.6em at 50% 54%, #fff 97%, transparent) 0 0 / 11em 8em,
+    radial-gradient(0.8em 0.8em at 46% 48%, #fff 97%, transparent) 0 0 / 11em 8em,
+    radial-gradient(0.6em 0.6em at 54% 50%, #fff 97%, transparent) 0 0 / 11em 8em,
+    radial-gradient(1em 0.4em at 50% 50%, #e6f5fd 97%, transparent) 5.5em 4em / 11em 8em;
+  --board: #eaf7ff;
+  --board-pattern: none;
+  --accent: #c4e39a;
+  --accent-hover: #d6efb4;
+  --accent-active: #abd077;
+  --radius: 16px;
+}

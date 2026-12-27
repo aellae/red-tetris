@@ -3,6 +3,7 @@ import { GAME_MODES, type GameMode } from '../shared/protocol.ts'
 import { startGame } from './actions.ts'
 import cardStyles from './Card.module.css'
 import styles from './HostControls.module.css'
+import { ModeBadge } from './ModeBadge.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { RadioOption } from './RadioOption.tsx'
 import { useAppDispatch } from './store.ts'
@@ -23,6 +24,7 @@ export const HostControls = ({ lastMode, isRestart }: Props) => {
             key={option}
             group="mode"
             {...MODE_TEXTS[option]}
+            picture={<ModeBadge mode={option} />}
             isChecked={option === mode}
             onPick={() => setMode(option)}
           />

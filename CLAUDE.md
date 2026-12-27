@@ -71,6 +71,7 @@ Our interpretation, where the subject is silent:
 
 ## Bonus notes
 
+- Each mode's look is a set of variables in `src/client/modes.css`, chosen by `data-mode`. Components use the variables and never check the mode for styling. Text placed directly on the page uses `--page-text`, because invisible mode has a dark page.
 - Scoring never decides the winner. The points are in `src/shared/score.ts` and in the README.
 - Modes: `GAME_MODES` in the protocol, chosen by the host with `game:start`. In invisible mode the server leaves landed blocks out of what it sends, so they can't be found in the browser. Only classic scores are saved.
 - Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save is logged and must never stop a game.

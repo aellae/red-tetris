@@ -386,6 +386,20 @@ describe('lobby', () => {
   })
 })
 
+describe('look of each mode', () => {
+  it('follows the mode of the room, and goes when the player leaves', () => {
+    const { receive } = renderJoined('/pond/duck')
+    const page = screen.getByRole('main')
+    expect(page).toHaveAttribute('data-mode', 'classic')
+
+    receive('room:state', roomState({ mode: 'invisible', isRunning: true }))
+    expect(page).toHaveAttribute('data-mode', 'invisible')
+
+    receive('disconnect')
+    expect(page).not.toHaveAttribute('data-mode')
+  })
+})
+
 describe('playing', () => {
   const renderPlaying = () => {
     const app = renderJoined('/pond/duck', playing)

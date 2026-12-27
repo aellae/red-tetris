@@ -1,7 +1,10 @@
 :root {
   --outline: #6b4a2f;
   --surface: #fffdfb;
-  --focus: #2f6fb3;
+  
+  /* Shows on the light cards and on the dark page of invisible mode. */
+  --focus: #4189d4;
+
   --error: #b3372f;
   --error-surface: #fdecea;
 
@@ -60,30 +63,17 @@
 }
 
 body {
-  background: #fdeeea;
-  background-image:
-    radial-gradient(circle, var(--fill-J) 4px, transparent 5px),
-    radial-gradient(circle, var(--fill-O) 4px, transparent 5px),
-    radial-gradient(circle, var(--fill-L) 4px, transparent 5px),
-    radial-gradient(circle, var(--fill-S) 4px, transparent 5px);
-
-  /* Four colours of dots, each a quarter of the pattern away from the others. */
-  background-position:
-    0 0,
-    4rem 4rem,
-    4rem 0,
-    0 4rem;
-  background-size: 8rem 8rem;
-  color: var(--outline);
+  background: var(--page-pattern), var(--page);
+  color: var(--page-text);
   font-family: ui-rounded, 'Nunito', system-ui, sans-serif;
 }
 
 button {
   padding: 0.5rem 1rem;
   border: 3px solid var(--outline);
-  border-radius: 12px;
-  background: var(--fill-L);
-  color: inherit;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--outline);
   font: inherit;
   font-weight: bold;
   cursor: pointer;
@@ -92,12 +82,12 @@ button {
 /* Touch screens would keep the hover colour after a tap. */
 @media (hover: hover) {
   button:hover:enabled {
-    background: #fff3ad;
+    background: var(--accent-hover);
   }
 }
 
 button:active:enabled {
-  background: #f3d95c;
+  background: var(--accent-active);
 }
 
 button:disabled {

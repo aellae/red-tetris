@@ -5,6 +5,7 @@ import cardStyles from './Card.module.css'
 import styles from './Home.module.css'
 import { JoinForm } from './JoinForm.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
+import { ModeBadge } from './ModeBadge.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { Pile } from './Pile.tsx'
 import { useAppDispatch } from './store.ts'
@@ -26,8 +27,11 @@ export const Home = () => {
           <h2>Game modes</h2>
           <dl className={styles.modes}>
             {GAME_MODES.map((mode) => (
-              <div key={mode}>
-                <dt>{MODE_TEXTS[mode].name}</dt>
+              <div key={mode} className={styles.mode}>
+                <dt>
+                  <ModeBadge mode={mode} />
+                  {MODE_TEXTS[mode].name}
+                </dt>
                 <dd>{MODE_TEXTS[mode].description}</dd>
               </div>
             ))}

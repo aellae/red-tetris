@@ -20,5 +20,7 @@
   border: 3px solid var(--outline);
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
-  background: #b5a598;
+
+  /* Grass on top. */
+  background: linear-gradient(#a9d67c 0.6rem, #b5a598 0.6rem);
 }

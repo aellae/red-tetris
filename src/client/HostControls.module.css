@@ -1,4 +1,7 @@
 .modes legend {
-  padding: 0 0.25rem;
+  /* Lies half outside the card, where the page can be dark. */
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  background: var(--surface);
   font-weight: bold;
 }

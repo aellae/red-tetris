@@ -186,7 +186,7 @@ Rotations follow the table in the subject. Each piece is drawn as a whole animal
 
 The same animals decorate the other screens: a pile on the home page and on the board before the first round (`piles.ts`), and one next to each player's name. They are only pictures, and the server knows nothing about them.
 
-Colours and the button, focus and error styles are shared: `index.css` defines them once for every screen. The join form uses the browser's own validation, but shows the messages itself, under each field.
+Colours and the button, focus and error styles are shared: `index.css` defines them once for every screen. Each game mode has its own look: confetti for classic, a starry night for invisible, falling streaks for heavy gravity and clouds for towers. `modes.css` defines each look as a set of CSS variables, and `App` picks one by putting the room's mode in `data-mode` on the page. Components only use the variables, so a new mode needs a new set and a mascot in `ModeBadge`. The join form uses the browser's own validation, but shows the messages itself, under each field.
 
 Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, SVG and `<table>`.
 

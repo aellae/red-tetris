@@ -7,6 +7,7 @@ import { App } from './App.tsx'
 import { bindPage } from './bindPage.ts'
 import { bindSocket } from './bindSocket.ts'
 import './index.css'
+import './modes.css'
 import { createStore } from './store.ts'
 
 // By default socket.io starts over HTTP and then switches. A player who left during the switch
