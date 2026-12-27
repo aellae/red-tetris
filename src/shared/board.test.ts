@@ -4,10 +4,12 @@ import {
   BOARD_WIDTH,
   type Board,
   addPenaltyRows,
+  clearAndDrop,
   clearLines,
   collides,
   createBoard,
   drop,
+  dropBroken,
   hideBlocks,
   liftClear,
   lockPiece,
@@ -92,6 +94,50 @@ describe('lockPiece', () => {
     const board = createBoard()
     const locked = lockPiece(board, rotate(board, spawn('I')), 1)
     expect(locked.flat().filter(Boolean)).toHaveLength(3)
+  })
+})
+
+/** Like `boardFrom`, but each letter is a piece of its own. */
+const piecesFrom = (...bottom: string[]): Board =>
+  boardFrom(...bottom.map((row) => row.replace(/[a-z]/g, '#').replaceAll('X', 'x'))).map((row, y) =>
+    row.map((cell, x) => {
+      const char = bottom[y - BOARD_HEIGHT + bottom.length]?.[x]
+      return cell?.type === 'block' && char ? { ...cell, pieceId: char.charCodeAt(0) } : cell
+    }),
+  )
+
+describe('dropBroken', () => {
+  it('lets each block of a broken piece fall, and leaves whole pieces hanging', () => {
+    const board = dropBroken(piecesFrom('aaa.bbbb..', '..........', '.X........', '..........'))
+    expect(show(board, 4)).toEqual(['....####..', '.#........', '.x........', '#.#.......'])
+  })
+
+  it('stacks blocks that fall in the same column, in the same order', () => {
+    const board = dropBroken(piecesFrom(...['a', 'b', '.', 'a', '.'].map((block) => block.padEnd(10, '.'))))
+    expect(board.slice(-3).map((row) => row[0])).toMatchObject(
+      ['a', 'b', 'a'].map((id) => ({ pieceId: id.charCodeAt(0) })),
+    )
+  })
+
+  it('does not let blocks fall through a whole piece', () => {
+    const board = dropBroken(piecesFrom('a.........', '..........', 'bbbb......', '..........'))
+    expect(show(board, 4)).toEqual(['..........', '#.........', '####......', '..........'])
+  })
+})
+
+describe('clearAndDrop', () => {
+  it('changes nothing without a complete line, even above a gap', () => {
+    const board = piecesFrom('a.........', '..........')
+    expect(clearAndDrop(board)).toEqual({ board, cleared: 0 })
+  })
+
+  it('counts the lines completed by falling blocks too', () => {
+    // The first line cuts `a` and `c`. Their last blocks fall into the gaps of the bottom one.
+    const board = piecesFrom('a.........', 'aaabbbbccc', '.ddddeeeec', '.ffffgggg.')
+    const { board: after, cleared } = clearAndDrop(board)
+    expect(clearLines(board).cleared).toBe(1)
+    expect(cleared).toBe(2)
+    expect(show(after, 3)).toEqual(['..........', '..........', '.########.'])
   })
 })
 

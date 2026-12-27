@@ -67,10 +67,47 @@ export const lockPiece = (board: Board, piece: FallingPiece, pieceId: number): B
 /** Penalty rows are indestructible: only rows made entirely of blocks are cleared. */
 const isComplete = (row: Row): boolean => row.every((cell) => cell?.type === 'block')
 
-export const clearLines = (board: Board): Readonly<{ board: Board; cleared: number }> => {
+export type Clearing = Readonly<{ board: Board; cleared: number }>
+
+export const clearLines = (board: Board): Clearing => {
   const kept = board.filter((row) => !isComplete(row))
   const cleared = board.length - kept.length
   return { board: [...rowsOf(cleared, null), ...kept], cleared }
+}
+
+/** Ids of the pieces that lost some of their four blocks. */
+const brokenPieces = (board: Board): ReadonlySet<number> => {
+  const ids = board.flat().flatMap((cell) => (cell?.type === 'block' ? [cell.pieceId] : []))
+  const groups = Map.groupBy(ids, (id) => id)
+  return new Set([...groups].filter(([, blocks]) => blocks.length < 4).map(([id]) => id))
+}
+
+/**
+ * Lets each block of a broken piece fall by itself onto whatever is below it.
+ * Whole pieces and penalty rows stay where they are.
+ */
+export const dropBroken = (board: Board): Board => {
+  const broken = brokenPieces(board)
+  const falls = (cell: Cell): boolean => cell?.type === 'block' && broken.has(cell.pieceId)
+  // From the bottom up, so that blocks that fell are already in place for those above them.
+  const columns = Array.from({ length: BOARD_WIDTH }, (_, x) =>
+    board.reduceRight<readonly Cell[]>((below, row) => {
+      const cell = row[x] ?? null
+      if (!falls(cell)) return [cell, ...below]
+      const top = below.findIndex((other) => other !== null)
+      const free = top === -1 ? below.length : top
+      return [...below.slice(0, free), cell, ...below.slice(free)]
+    }, []),
+  )
+  return board.map((row, y) => row.map((_, x) => columns[x]?.[y] ?? null))
+}
+
+/** Clears lines, lets the broken pieces fall, and repeats while that completes new lines. */
+export const clearAndDrop = (board: Board): Clearing => {
+  const first = clearLines(board)
+  if (first.cleared === 0) return first
+  const next = clearAndDrop(dropBroken(first.board))
+  return { board: next.board, cleared: first.cleared + next.cleared }
 }
 
 /** How many penalty rows each opponent receives when a player clears lines. */

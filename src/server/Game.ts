@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { clearAndDrop, clearLines } from '../shared/board.ts'
 import { type GameMode, HOST_IDLE_MS, type Input } from '../shared/protocol.ts'
 import { ClassicRound } from './ClassicRound.ts'
 import { GameError } from './GameError.ts'
@@ -118,7 +119,12 @@ export class Game extends EventEmitter<GameEvents> {
       const sequence = new PieceSequence(this.#random)
       return mode === 'towers'
         ? new TowersRound(this.#players, sequence)
-        : new ClassicRound(this.#players, sequence, TICK_MS[mode])
+        : new ClassicRound(
+            this.#players,
+            sequence,
+            TICK_MS[mode],
+            mode === 'gravity' ? clearAndDrop : clearLines,
+          )
     } catch (error) {
       console.error('Could not start a round', error)
       return null

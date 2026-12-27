@@ -8,6 +8,7 @@
 - Ask before adding a dependency or changing a decision recorded here or in the README.
 - Don't start bonuses until the mandatory part is complete and working. They aren't graded otherwise.
 - Tick roadmap items only when they work and are tested.
+- After every code change, update the evaluation guide so that it matches the code: <https://claude.ai/artifact/3TR6Ktd7QK5bmNoyEnxT9G>. It is a Claude Doc, so use the Claude Docs tools, and edit only what the change affects. Check the test count, the coverage figures and the "Small changes" table too. If the tools are not available, say so instead of skipping it.
 
 ## Hard rules from the subject
 
@@ -76,6 +77,7 @@ Our interpretation, where the subject is silent:
 - Each mode's look is a set of variables in `src/client/modes.css`, chosen by `data-mode`. Components use the variables and never check the mode for styling. Text placed directly on the page uses `--page-text`, because invisible mode has a dark page.
 - Scoring never decides the winner. The points are in `src/shared/score.ts` and in the README.
 - Modes: `GAME_MODES` in the protocol, chosen by the host with `game:start`. In invisible mode the server leaves landed blocks out of what it sends, so they can't be found in the browser. Each mode has its own best scores.
+- Heavy gravity: `clearAndDrop` lets the blocks of cut pieces fall one by one after a clear, instantly, and repeats while that completes lines. Whole pieces stay put. A chain counts as one clear for points and penalties. Other modes keep `clearLines`.
 - Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save or read is logged and must never stop a game. Towers is a race (`isRace`): its score is the winner's time in seconds, lowest first.
 - flyd: used only in `streams.ts`, `bindSocket.ts` and `useControls.ts`, and the streams feed Redux, which stays the only state store. Its last release is from 2018, but the subject recommends it by name, so keep it easy to replace.
 - Towers mode: `Tower` wraps Rapier 2D on the server; the client only places pictures with CSS. This is the one place where game logic is not pure functions, because a physics engine keeps state. Classic rules must stay pure.

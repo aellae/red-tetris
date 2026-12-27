@@ -1,5 +1,6 @@
 import {
   type Board,
+  type Clearing,
   addPenaltyRows,
   clearLines,
   createBoard,
@@ -19,6 +20,7 @@ export class Player {
   #piece: Piece | null = null
   #sequence: PieceSequence | null = null
   #score = 0
+  #clear: (board: Board) => Clearing = clearLines
 
   constructor(id: string, name: string) {
     this.id = id
@@ -51,9 +53,11 @@ export class Player {
     return spectrum(this.#board)
   }
 
-  start(sequence: PieceSequence): void {
+  /** `clear` is what happens to complete lines. It depends on the mode. */
+  start(sequence: PieceSequence, clear = clearLines): void {
     this.#board = createBoard()
     this.#sequence = sequence
+    this.#clear = clear
     this.#score = 0
     this.#spawn(0)
   }
@@ -98,7 +102,7 @@ export class Player {
 
   #lock(): number {
     if (!this.#piece) return 0
-    const { board, cleared } = clearLines(this.#piece.lockInto(this.#board))
+    const { board, cleared } = this.#clear(this.#piece.lockInto(this.#board))
     this.#board = board
     this.#score += lineScore(cleared)
     this.#spawn(this.#piece.id + 1)

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HOST_IDLE_MS } from '../shared/protocol.ts'
+import { HOST_IDLE_MS, type Input } from '../shared/protocol.ts'
 import { ClassicRound } from './ClassicRound.ts'
 import { Game, TICK_MS } from './Game.ts'
 import { PieceSequence } from './PieceSequence.ts'
@@ -180,6 +180,24 @@ describe('a round', () => {
     game.start('duck', 'classic')
     vi.advanceTimersByTime(TICK_MS.classic)
     expect(player('duck').piece!.state.y).toBe(1)
+  })
+
+  it.each([
+    ['classic', [1, 1, 1, 1, 1, 1, 1, 1, 2, 1], 0],
+    ['gravity', Array(10).fill(0), 1],
+  ] as const)('in %s mode, handles a cut piece above a hole', (mode, own, penalty) => {
+    vi.spyOn(PieceSequence.prototype, 'at').mockImplementation((index) => (index < 4 ? 'I' : 'S'))
+    const { game, player } = gameWith('duck', 'pig')
+    game.start('duck', mode)
+    const place = (...inputs: Input[]) => inputs.forEach((input) => game.input('duck', input))
+    // Two rows of eight, then an upright S that completes the upper one, with a hole under it.
+    for (let row = 0; row < 2; row++) {
+      place('left', 'left', 'left', 'hardDrop')
+      place('right', 'hardDrop')
+    }
+    place('rotate', 'right', 'right', 'right', 'right', 'hardDrop')
+    expect(player('duck').spectrum).toEqual(own)
+    expect(player('pig').spectrum).toEqual(Array(10).fill(penalty))
   })
 
   it('sends n - 1 penalty rows to every opponent still playing', () => {

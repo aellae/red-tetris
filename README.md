@@ -6,6 +6,8 @@ This is a 42 school project, based on version 5.4 of the subject.
 
 > **Status:** the game is fully playable, alone or with others. All the planned bonuses are done. See the [roadmap](#roadmap).
 
+The [evaluation guide](https://claude.ai/artifact/3TR6Ktd7QK5bmNoyEnxT9G) explains the code and prepares for the peer evaluation: demo plan, likely questions and small changes to try. It is kept in step with the code.
+
 ## Getting started
 
 ### With Docker
@@ -89,7 +91,7 @@ The buttons only appear on touch screens. Other screens list the keys beside the
 
 | Action | Points |
 | --- | --- |
-| Clear 1, 2, 3 or 4 lines at once | 100, 300, 500 or 800 |
+| Clear 1, 2, 3 or 4 lines at once | 100, 300, 500 or 800 (more than 4, possible only in heavy gravity, are worth 800 too) |
 | Soft drop | 1 per row |
 | Hard drop | 2 per row |
 
@@ -97,13 +99,13 @@ The score does not decide the winner: that is still the last player standing.
 
 ### Game modes (bonus)
 
-The host picks a mode before each round.
+The host picks a mode before each round. A new host sees the modes in the middle of the page, where the board will be. After picking one they can start, or go back with **Change mode**. After a round the last mode stays picked. The other players keep seeing the board.
 
 | Mode | What changes |
 | --- | --- |
 | Classic | Nothing |
 | Invisible | Pieces vanish once they land. Penalty rows stay visible, and the whole field is shown when you are out or the round ends |
-| Heavy gravity | Pieces fall five times faster |
+| Heavy gravity | Pieces fall five times faster. When a line clear cuts a piece, each of its remaining blocks falls until something stops it. Lines completed this way are cleared too, and count together with the first ones for points and penalties |
 | Towers | Different rules, see below |
 
 In towers mode, inspired by Tricky Towers, pieces have real physics: they land on a narrow platform and can tilt, slide or fall off.
@@ -195,6 +197,8 @@ Colours and the button, focus and error styles are shared: `index.css` defines t
 Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, SVG and `<table>`.
 
 Each game mode is a `Round`: `ClassicRound` covers classic, invisible and heavy gravity, and `TowersRound` covers towers. `Game` handles the players, the host and the timer, and doesn't know which mode is running.
+
+What happens to complete lines is a pure function in `board.ts` that `Game` gives to the round when it creates it: `clearLines`, or `clearAndDrop` in heavy gravity.
 
 ## Testing
 

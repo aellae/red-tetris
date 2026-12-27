@@ -1,4 +1,4 @@
-import { penaltyFor } from '../shared/board.ts'
+import { clearLines, penaltyFor } from '../shared/board.ts'
 import type { Input } from '../shared/protocol.ts'
 import type { PieceSequence } from './PieceSequence.ts'
 import type { Player } from './Player.ts'
@@ -10,11 +10,16 @@ export class ClassicRound implements Round {
   readonly #isSolo: boolean
   #players: readonly Player[]
 
-  constructor(players: readonly Player[], sequence: PieceSequence, tickMs: number) {
+  constructor(
+    players: readonly Player[],
+    sequence: PieceSequence,
+    tickMs: number,
+    clear = clearLines,
+  ) {
     this.tickMs = tickMs
     this.#players = players
     this.#isSolo = players.length === 1
-    players.forEach((player) => player.start(sequence))
+    players.forEach((player) => player.start(sequence, clear))
   }
 
   get result(): RoundResult | null {

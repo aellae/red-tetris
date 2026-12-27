@@ -8,6 +8,7 @@ it.each([
   [2, 300],
   [3, 500],
   [4, 800],
+  [6, 800],
 ])('gives for %i lines %i points', (cleared, points) => {
   expect(lineScore(cleared)).toBe(points)
 })
