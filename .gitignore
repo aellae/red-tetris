@@ -9,3 +9,6 @@ data/
 
 # Style reference only: not our artwork, so not published
 912c092c8fc0c47f46844b96bbd24896.jpg
+
+# Source of the animal PNGs. It uses SVG markup, which the subject bans, so it stays local
+art/

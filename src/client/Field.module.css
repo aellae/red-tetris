@@ -11,7 +11,9 @@
   background: #fffdfb;
 }
 
+/* Hides the part of a turned piece that sticks out above the top row. */
 .board {
+  overflow: hidden;
   padding: 4px;
 }
 

@@ -15,7 +15,7 @@ const noForbiddenElements = {
 }
 
 export default defineConfig(
-  globalIgnores(['dist', 'coverage']),
+  globalIgnores(['dist', 'coverage', 'art']),
   js.configs.recommended,
   tseslint.configs.recommended,
   {

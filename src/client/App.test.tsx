@@ -67,10 +67,10 @@ const gameState = (state: Partial<GameState> = {}): GameState => ({
   ...state,
 })
 
-const colouredSquares = (label: string) =>
-  [...screen.getByRole('img', { name: label }).children]
-    .map((square) => (square as HTMLElement).dataset.square)
-    .filter(Boolean)
+const animals = (label: string) =>
+  [...screen.getByRole('img', { name: label }).querySelectorAll('img')].map(
+    (image) => image.dataset.animal,
+  )
 
 it('explains how to join on the home page, without connecting', () => {
   const { socket } = renderAt('/')
@@ -170,8 +170,8 @@ describe('playing', () => {
 
   it('draws the falling piece and the next one', () => {
     renderPlaying()
-    expect(colouredSquares('Your board')).toEqual(['T', 'T', 'T', 'T'])
-    expect(colouredSquares('Next piece')).toEqual(['I', 'I', 'I', 'I'])
+    expect(animals('Your board')).toEqual(['T'])
+    expect(animals('Next piece')).toEqual(['I'])
   })
 
   it.each([

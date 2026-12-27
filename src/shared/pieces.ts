@@ -20,6 +20,9 @@ const SHAPES: Readonly<Record<PieceKind, readonly string[]>> = {
   Z: ['##.', '.##', '...'],
 }
 
+/** Side of the square box the piece turns in. */
+export const boxSize = (kind: PieceKind): number => SHAPES[kind].length
+
 /** Turns a position by 90 degrees clockwise inside a box of the given size. */
 const turn = ({ x, y }: Position, size: number): Position => ({ x: size - 1 - y, y: x })
 

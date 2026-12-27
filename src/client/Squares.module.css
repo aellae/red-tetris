@@ -1,4 +1,5 @@
 .grid {
+  position: relative;
   display: grid;
   grid-auto-rows: var(--square);
   width: max-content;
@@ -45,4 +46,14 @@
   --fill: #b5a598;
 
   border-radius: 0;
+}
+
+/* The picture has a margin of a quarter square on each side, for ears and tails. */
+.animal {
+  position: absolute;
+  top: calc(var(--square) * (var(--y) - 0.25));
+  left: calc(var(--square) * (var(--x) - 0.25));
+  width: calc(var(--square) * (var(--size) + 0.5));
+  height: calc(var(--square) * (var(--size) + 0.5));
+  transform: rotate(calc(var(--rotation) * 90deg));
 }
