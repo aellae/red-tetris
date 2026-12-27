@@ -211,3 +211,40 @@ describe('playing', () => {
     expect(socket.emit).not.toHaveBeenCalled()
   })
 })
+
+describe('opponents', () => {
+  const flat = Array<number>(10).fill(0)
+
+  it('shows each name and spectrum, and follows updates', () => {
+    const { receive } = renderJoined('/pond/duck', playing)
+    receive('game:spectrums', [{ name: 'pig', spectrum: flat }])
+    receive('game:spectrums', [{ name: 'pig', spectrum: [20, 5, ...flat.slice(2)] }])
+    const spectrum = screen.getByRole('img', { name: /^pig: column heights 20, 5, 0/ })
+    const heights = [...spectrum.children].map((column) => (column as HTMLElement).style.height)
+    expect(heights.slice(0, 3)).toEqual(['100%', '25%', '0%'])
+  })
+
+  it('marks opponents who are out, until the round ends', () => {
+    const { receive } = renderJoined('/pond/duck')
+    receive('game:spectrums', [
+      { name: 'pig', spectrum: flat },
+      { name: 'cat', spectrum: flat },
+    ])
+    const players = [
+      { name: 'duck', isPlaying: true },
+      { name: 'pig', isPlaying: false },
+      { name: 'cat', isPlaying: true },
+    ]
+    receive('room:state', roomState({ isRunning: true, players }))
+    expect(screen.getByText('pig (out)')).toBeInTheDocument()
+    expect(screen.queryByText('cat (out)')).not.toBeInTheDocument()
+    receive('room:state', roomState({ players }))
+    expect(screen.queryByText('pig (out)')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing when playing alone', () => {
+    const { receive } = renderJoined('/pond/duck')
+    receive('game:spectrums', [])
+    expect(screen.queryByRole('list', { name: 'Opponents' })).not.toBeInTheDocument()
+  })
+})

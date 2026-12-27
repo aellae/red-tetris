@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import type { JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin, startGame } from './actions.ts'
 import { Field } from './Field.tsx'
+import { Opponents } from './Opponents.tsx'
 import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
 
@@ -77,6 +78,7 @@ export const Room = () => {
       {status === 'joined' && (
         <div className={styles.columns}>
           <Field />
+          <Opponents />
           <Lobby />
         </div>
       )}

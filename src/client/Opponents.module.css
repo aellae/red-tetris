@@ -1,0 +1,40 @@
+.opponents {
+  --square: calc(var(--board-square) * 0.35);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-content: flex-start;
+  max-width: 20rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same proportions as a board: 10 columns by 20 rows. */
+.spectrum {
+  display: grid;
+  grid-template-columns: repeat(10, var(--square));
+  align-items: end;
+  box-sizing: content-box;
+  width: max-content;
+  height: calc(var(--square) * 20);
+  overflow: hidden;
+  border: 3px solid var(--outline);
+  border-radius: 8px;
+  background: #fffdfb;
+}
+
+.column {
+  background: #f3a6a0;
+}
+
+.name {
+  width: calc(var(--square) * 10 + 6px);
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.out {
+  opacity: 0.5;
+}
