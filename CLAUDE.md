@@ -64,7 +64,7 @@ Our interpretation, where the subject is silent:
 ## Artwork
 
 - Style reference: `912c092c8fc0c47f46844b96bbd24896.jpg` (pastel, brown outlines, simple faces). It is someone else's art: draw our own and don't ship it in the game.
-- PNG and CSS only. The PNGs in `src/client/animals` are rendered by `art/draw.mjs`, which is git-ignored because its source is SVG markup: it exists only on the author's machine.
+- PNG and CSS only. The PNGs in `src/client/animals` are rendered by `art/draw.mjs`, which is git-ignored because its source is SVG markup: it exists only on the author's machine, with a manual backup in the author's iCloud Drive under `Backups/red-tetris/art-<date>/`. After changing it, copy `art/` to a new dated folder there.
 - Each PNG covers the box the piece turns in plus a quarter-square margin, so CSS can turn it around its centre.
 - Locked cells store the piece kind, rotation and a piece id. A piece is intact while all four of its cells remain: draw it as one animal. Otherwise draw its cells as plain blocks in the same colour.
 
