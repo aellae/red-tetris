@@ -75,9 +75,19 @@ Then open `http://localhost:3000/<room>/<player_name>`, for example <http://loca
 
 The score does not decide the winner: that is still the last player standing.
 
+### Game modes (bonus)
+
+The host picks a mode before each round.
+
+| Mode | What changes |
+| --- | --- |
+| Classic | Nothing |
+| Invisible | Pieces vanish once they land. Penalty rows stay visible, and the whole field is shown when you are out or the round ends |
+| Heavy gravity | Pieces fall about three times faster |
+
 ### Leaderboard (bonus)
 
-The 10 best scores of all rooms are shown on the home page and between rounds. They are kept in an SQLite file. When a round ends, the score of everyone still in the room is saved, unless it is 0. There are no accounts, so the same name can appear several times.
+The 10 best scores of all rooms are shown on the home page and between rounds. They are kept in an SQLite file. When a round ends, the score of everyone still in the room is saved, unless it is 0. Only classic rounds count, because the modes are not equally hard. There are no accounts, so the same name can appear several times.
 
 ## Architecture
 
@@ -114,9 +124,9 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 | Direction | Event | Payload |
 | --- | --- | --- |
 | Client → server | `room:join` | Room and player name. The reply is success or a reason for refusal |
-| Client → server | `game:start` | Nothing. Host only, also used to restart |
+| Client → server | `game:start` | Game mode: `classic`, `invisible` or `gravity`. Host only, also used to restart |
 | Client → server | `game:input` | `left`, `right`, `rotate`, `softDrop` or `hardDrop` |
-| Server → client | `room:state` | Players, host, and whether a game is running |
+| Server → client | `room:state` | Players, host, game mode, and whether a game is running |
 | Server → client | `game:state` | The player's own board, current piece, next piece and score |
 | Server → client | `game:spectrums` | Name, column heights and score of each opponent |
 | Server → client | `game:over` | Winner, if there is one |
@@ -156,6 +166,6 @@ Started only when the mandatory part is complete and working.
 
 - [x] **Scoring:** points for lines cleared and drops
 - [x] **Leaderboard:** scores saved in SQLite
-- [ ] **Game modes:** invisible pieces and increased gravity, chosen by the host
+- [x] **Game modes:** invisible pieces and increased gravity, chosen by the host
 - [ ] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
 - [ ] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, so they can tilt, slide and fall off a narrow base, and the first stable tower to reach the target height wins

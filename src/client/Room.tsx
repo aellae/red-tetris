@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useParams } from 'react-router'
 import type { JoinRefusal } from '../shared/protocol.ts'
-import { enterRoom, leaveRoom, requestJoin, startGame } from './actions.ts'
+import { enterRoom, leaveRoom, requestJoin } from './actions.ts'
 import { Field } from './Field.tsx'
+import { HostControls } from './HostControls.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
+import { MODE_TEXTS } from './modes.ts'
 import { Opponents } from './Opponents.tsx'
 import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
@@ -30,7 +32,6 @@ const Refusal = ({ reason }: { reason: JoinRefusal }) => {
 }
 
 const Lobby = () => {
-  const dispatch = useAppDispatch()
   const { request, room, result } = useAppSelector((state) => state.room)
   if (!room) return null
   const isHost = room.host === request?.player
@@ -49,10 +50,9 @@ const Lobby = () => {
       </ul>
       {result && <p>{result.winner ? `${result.winner} wins!` : 'Game over'}</p>}
       {room.isRunning && !isPlaying && <p>You’re out! Waiting for the round to end</p>}
+      {room.isRunning && <p>Mode: {MODE_TEXTS[room.mode].name}</p>}
       {!room.isRunning && isHost && (
-        <button type="button" onClick={() => dispatch(startGame())}>
-          {result ? 'Play again' : 'Start'}
-        </button>
+        <HostControls lastMode={room.mode} isRestart={result !== null} />
       )}
       {!room.isRunning && !isHost && <p>Waiting for {room.host} to start</p>}
       {!room.isRunning && <Leaderboard />}

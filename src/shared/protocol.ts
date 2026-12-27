@@ -4,6 +4,9 @@ import type { FallingPiece, PieceKind } from './pieces.ts'
 export const INPUTS = ['left', 'right', 'rotate', 'softDrop', 'hardDrop'] as const
 export type Input = (typeof INPUTS)[number]
 
+export const GAME_MODES = ['classic', 'invisible', 'gravity'] as const
+export type GameMode = (typeof GAME_MODES)[number]
+
 export type JoinRequest = Readonly<{ room: string; player: string }>
 export type JoinRefusal = 'invalid-name' | 'name-taken' | 'already-running' | 'already-joined'
 export type JoinReply = Readonly<{ ok: true } | { ok: false; reason: JoinRefusal }>
@@ -13,6 +16,8 @@ export type RoomState = Readonly<{
   players: readonly Readonly<{ name: string; isPlaying: boolean }>[]
   host: string | null
   isRunning: boolean
+  /** The mode of the current round, or of the last one between rounds. */
+  mode: GameMode
 }>
 export type GameState = Readonly<{
   board: Board
@@ -30,7 +35,7 @@ export type GameResult = Readonly<{ winner: string | null }>
 
 export type ClientToServerEvents = {
   'room:join': (request: JoinRequest, reply: (result: JoinReply) => void) => void
-  'game:start': () => void
+  'game:start': (mode: GameMode) => void
   'game:input': (input: Input) => void
 }
 

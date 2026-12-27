@@ -68,6 +68,7 @@ Our interpretation, where the subject is silent:
 ## Bonus notes
 
 - Scoring never decides the winner. The points are in `src/shared/score.ts` and in the README.
+- Modes: `GAME_MODES` in the protocol, chosen by the host with `game:start`. In invisible mode the server leaves landed blocks out of what it sends, so they can't be found in the browser. Only classic scores are saved.
 - Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save is logged and must never stop a game.
 - flyd: limited to the client's keyboard and socket streams, which feed Redux. Redux stays the only state store.
 - Towers mode: the physics engine runs on the server, wrapped in a class, since it is stateful. The client positions pieces with CSS transforms. Rapier 2D is the leading candidate; confirm with the user first.

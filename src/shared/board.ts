@@ -84,6 +84,10 @@ export const addPenaltyRows = (board: Board, count: number): Board =>
 export const liftClear = (board: Board, piece: FallingPiece): FallingPiece =>
   collides(board, piece) ? liftClear(board, { ...piece, y: piece.y - 1 }) : piece
 
+/** The board without its blocks, for the mode where landed pieces vanish. Penalty rows stay. */
+export const hideBlocks = (board: Board): Board =>
+  board.map((row) => row.map((cell) => (cell?.type === 'block' ? null : cell)))
+
 /** Height of the highest block in each column, from left to right. */
 export const spectrum = (board: Board): readonly number[] =>
   Array.from({ length: BOARD_WIDTH }, (_, x) => {

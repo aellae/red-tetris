@@ -1,12 +1,17 @@
 import { EventEmitter } from 'node:events'
 import { penaltyFor } from '../shared/board.ts'
-import type { Input } from '../shared/protocol.ts'
+import type { GameMode, Input } from '../shared/protocol.ts'
 import { GameError } from './GameError.ts'
 import { GameLoop } from './GameLoop.ts'
 import { PieceSequence } from './PieceSequence.ts'
 import { Player } from './Player.ts'
 
-export const TICK_MS = 500
+/** Time a piece takes to fall one row. It never changes during a round. */
+export const TICK_MS: Readonly<Record<GameMode, number>> = {
+  classic: 500,
+  invisible: 500,
+  gravity: 160,
+}
 
 type GameEvents = {
   /** The player list or a field changed. */
@@ -18,10 +23,11 @@ type GameEvents = {
 /** A room: its players, and the round they are playing. */
 export class Game extends EventEmitter<GameEvents> {
   readonly #random: () => number
-  readonly #loop = new GameLoop(TICK_MS)
+  readonly #loop = new GameLoop()
   /** In joining order. */
   #players: readonly Player[] = []
   #isSolo = false
+  #mode: GameMode = 'classic'
 
   constructor(random: () => number = Math.random) {
     super()
@@ -39,6 +45,11 @@ export class Game extends EventEmitter<GameEvents> {
 
   get isRunning(): boolean {
     return this.#loop.isRunning
+  }
+
+  /** The mode of the current round, or of the last one between rounds. */
+  get mode(): GameMode {
+    return this.#mode
   }
 
   join(id: string, name: string): Player {
@@ -60,12 +71,13 @@ export class Game extends EventEmitter<GameEvents> {
    * Starts a round, or a new one after the last has ended.
    * Returns false if the request does not come from the host, or a round is running.
    */
-  start(requestedBy: string): boolean {
+  start(requestedBy: string, mode: GameMode = 'classic'): boolean {
     if (this.host?.id !== requestedBy || this.isRunning) return false
     const sequence = new PieceSequence(this.#random)
     this.#players.forEach((player) => player.start(sequence))
     this.#isSolo = this.#players.length === 1
-    this.#loop.start(() => this.#tick())
+    this.#mode = mode
+    this.#loop.start(TICK_MS[mode], () => this.#tick())
     this.emit('change')
     return true
   }

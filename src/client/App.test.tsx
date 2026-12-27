@@ -41,6 +41,7 @@ const roomState = (state: Partial<RoomState> = {}): RoomState => ({
   ],
   host: 'duck',
   isRunning: false,
+  mode: 'classic',
   ...state,
 })
 
@@ -149,7 +150,21 @@ describe('lobby', () => {
       'pig',
     ])
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
-    expect(socket.emit).toHaveBeenLastCalledWith('game:start')
+    expect(socket.emit).toHaveBeenLastCalledWith('game:start', 'classic')
+  })
+
+  it('starts in the mode the host picked, and offers it again next time', () => {
+    const { socket, receive } = renderJoined('/pond/duck')
+    fireEvent.click(screen.getByRole('radio', { name: /Invisible/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(socket.emit).toHaveBeenLastCalledWith('game:start', 'invisible')
+
+    receive('room:state', roomState({ isRunning: true, mode: 'invisible' }))
+    expect(screen.getByText('Mode: Invisible')).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+
+    receive('room:state', roomState({ mode: 'invisible' }))
+    expect(screen.getByRole('radio', { name: /Invisible/ })).toBeChecked()
   })
 
   it('makes the others wait for the host', () => {

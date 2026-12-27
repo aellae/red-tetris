@@ -1,0 +1,27 @@
+.modes {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 3px solid var(--outline);
+  border-radius: 12px;
+  background: #fffdfb;
+}
+
+.modes legend {
+  padding: 0 0.25rem;
+  font-weight: bold;
+}
+
+.mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  align-items: start;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.mode input {
+  margin-top: 0.15rem;
+  accent-color: var(--outline);
+}

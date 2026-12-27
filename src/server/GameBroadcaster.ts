@@ -1,4 +1,5 @@
 import type { Server } from 'socket.io'
+import { type Board, hideBlocks } from '../shared/board.ts'
 import type {
   ClientToServerEvents,
   GameState,
@@ -30,17 +31,18 @@ export class GameBroadcaster {
   }
 
   #sendChanges(): void {
-    const { players, host, isRunning } = this.#game
+    const { players, host, isRunning, mode } = this.#game
     const room: RoomState = {
       players: players.map(({ name, isPlaying }) => ({ name, isPlaying })),
       host: host?.name ?? null,
       isRunning,
+      mode,
     }
     const spectrums = players.map(({ name, spectrum, score }) => ({ name, spectrum, score }))
 
     players.forEach((player) => {
       const own: GameState = {
-        board: player.board,
+        board: this.#visibleBoard(player),
         piece: player.piece?.state ?? null,
         nextKind: player.nextKind,
         score: player.score,
@@ -51,6 +53,12 @@ export class GameBroadcaster {
       if (this.#isNew(player, 'game:state', own)) to.emit('game:state', own)
       if (this.#isNew(player, 'game:spectrums', opponents)) to.emit('game:spectrums', opponents)
     })
+  }
+
+  /** Hidden here and not in the browser, where players could still find the blocks. */
+  #visibleBoard({ board, isPlaying }: Player): Board {
+    const { isRunning, mode } = this.#game
+    return mode === 'invisible' && isRunning && isPlaying ? hideBlocks(board) : board
   }
 
   #isNew(player: Player, event: keyof ServerToClientEvents, payload: unknown): boolean {

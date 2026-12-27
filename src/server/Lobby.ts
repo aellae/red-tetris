@@ -9,7 +9,7 @@ import { Game } from './Game.ts'
 import { GameBroadcaster, type GameServer } from './GameBroadcaster.ts'
 import { GameError } from './GameError.ts'
 import type { ScoreStore } from './ScoreStore.ts'
-import { isInput, parseJoinRequest } from './validation.ts'
+import { isGameMode, isInput, parseJoinRequest } from './validation.ts'
 
 const LEADERBOARD_SIZE = 10
 
@@ -45,7 +45,9 @@ export class Lobby {
     })
 
     // The page only offers this to the host between rounds, so a refusal needs no answer.
-    socket.on('game:start', () => void game?.start(socket.id))
+    socket.on('game:start', (mode: unknown) => {
+      if (isGameMode(mode)) game?.start(socket.id, mode)
+    })
 
     socket.on('game:input', (input: unknown) => {
       if (isInput(input)) game?.input(socket.id, input)
@@ -78,8 +80,12 @@ export class Lobby {
     return game
   }
 
-  /** Nobody can join during a round, so everyone still here has played it. */
+  /**
+   * Nobody can join during a round, so everyone still here has played it.
+   * Only classic scores are saved, because modes are not equally hard.
+   */
   #saveScores(game: Game): void {
+    if (game.mode !== 'classic') return
     const played = game.players.filter(({ score }) => score > 0)
     if (played.length === 0) return
     try {

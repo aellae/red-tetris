@@ -1,4 +1,4 @@
-import { INPUTS, type Input, type JoinRequest } from '../shared/protocol.ts'
+import { GAME_MODES, type GameMode, INPUTS, type Input, type JoinRequest } from '../shared/protocol.ts'
 
 // Types vanish at runtime, and anyone can send anything over a socket. So whatever a client
 // sends is `unknown` until it has been through one of these functions.
@@ -19,3 +19,6 @@ export function parseJoinRequest(value: unknown): JoinRequest | null {
 
 export const isInput = (value: unknown): value is Input =>
   (INPUTS as readonly unknown[]).includes(value)
+
+export const isGameMode = (value: unknown): value is GameMode =>
+  (GAME_MODES as readonly unknown[]).includes(value)

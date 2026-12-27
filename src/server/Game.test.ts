@@ -101,8 +101,21 @@ describe('a round', () => {
     onlyO()
     const { game, player } = gameWith('duck')
     game.start('duck')
-    vi.advanceTimersByTime(TICK_MS * 3)
+    vi.advanceTimersByTime(TICK_MS.classic * 3)
     expect(player('duck').piece!.state.y).toBe(3)
+  })
+
+  it('makes pieces fall faster with heavy gravity, for that round only', () => {
+    onlyO()
+    const { game, player } = gameWith('duck')
+    game.start('duck', 'gravity')
+    vi.advanceTimersByTime(TICK_MS.classic)
+    expect(player('duck').piece!.state.y).toBe(3)
+
+    hardDrops(game, 'duck', 10)
+    game.start('duck', 'classic')
+    vi.advanceTimersByTime(TICK_MS.classic)
+    expect(player('duck').piece!.state.y).toBe(1)
   })
 
   it('sends n - 1 penalty rows to every opponent still playing', () => {
@@ -141,7 +154,7 @@ describe('a round', () => {
     game.start('duck')
     hardDrops(game, 'duck', 9)
     hardDrops(game, 'pig', 9)
-    vi.advanceTimersByTime(TICK_MS)
+    vi.advanceTimersByTime(TICK_MS.classic)
     expect(over).toHaveBeenCalledExactlyOnceWith(null)
   })
 

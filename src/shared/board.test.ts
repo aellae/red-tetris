@@ -8,6 +8,7 @@ import {
   collides,
   createBoard,
   drop,
+  hideBlocks,
   liftClear,
   lockPiece,
   moveDown,
@@ -148,4 +149,11 @@ describe('spectrum', () => {
   it('counts penalty rows', () => {
     expect(spectrum(addPenaltyRows(createBoard(), 1))).toEqual(Array(10).fill(1))
   })
+})
+
+it('hides blocks but not penalty rows', () => {
+  expect(show(hideBlocks(boardFrom('##........', 'xxxxxxxxxx')), 2)).toEqual([
+    '..........',
+    'xxxxxxxxxx',
+  ])
 })

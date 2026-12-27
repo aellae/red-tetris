@@ -82,6 +82,7 @@ describe('joining', () => {
         ],
         host: 'duck',
         isRunning: false,
+        mode: 'classic',
       }),
     )
   })
@@ -96,7 +97,7 @@ describe('joining', () => {
       ok: false,
       reason: 'already-joined',
     })
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(duck.seen.room?.isRunning).toBe(true))
     expect(await newClient().join({ room: 'pond', player: 'cat' })).toEqual({
       ok: false,
@@ -132,18 +133,18 @@ describe('playing', () => {
   it('lets only the host start', async () => {
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    pig.socket.emit('game:start')
+    pig.socket.emit('game:start', 'classic')
     // Any reply proves the server has already handled the message before it.
     await pig.join({})
     expect(pig.seen.room?.isRunning).toBe(false)
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(pig.seen.room?.isRunning).toBe(true))
   })
 
   it("sends a player's field to them alone, and its spectrum to opponents", async () => {
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(pig.seen.game?.piece).toBeTruthy())
     const before = pig.seen.game!.board
 
@@ -159,7 +160,7 @@ describe('playing', () => {
   it('keeps rooms apart', async () => {
     const duck = await joined('pond', 'duck')
     const cow = await joined('farm', 'cow')
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(duck.seen.room?.isRunning).toBe(true))
     await cow.join({})
     expect(cow.seen.room?.isRunning).toBe(false)
@@ -168,24 +169,25 @@ describe('playing', () => {
   it('announces the winner, then lets the host start again', async () => {
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     // No round survives 60 pieces dropped down the middle.
     for (let i = 0; i < 60; i++) pig.socket.emit('game:input', 'hardDrop')
     await vi.waitFor(() => expect(duck.seen.winner).toBe('duck'))
     expect(pig.seen.winner).toBe('duck')
     expect(duck.seen.room?.isRunning).toBe(false)
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(pig.seen.room?.isRunning).toBe(true))
   })
 
   it('survives messages that make no sense', async () => {
     const duck = await joined('pond', 'duck')
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(duck.seen.game?.piece).toBeTruthy())
     const { x } = duck.seen.game!.piece!
     duck.sendRaw('game:input', 'explode')
     duck.sendRaw('game:input', { toString: 1 })
     duck.sendRaw('game:input')
+    duck.sendRaw('game:start', 'cheating')
     duck.sendRaw('room:join', { room: 'pond', player: 'x' }, 'not a function')
     duck.socket.emit('game:input', 'left')
     await vi.waitFor(() => expect(duck.seen.game!.piece!.x).toBe(x - 1))
@@ -207,7 +209,7 @@ describe('leaderboard', () => {
     const visitor = newClient()
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     duck.socket.emit('game:input', 'softDrop')
     await vi.waitFor(() => expect(duck.seen.game?.score).toBe(1))
     dropMany(pig)
@@ -221,7 +223,7 @@ describe('leaderboard', () => {
   it('leaves out players who left, and scores of zero', async () => {
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     pig.socket.emit('game:input', 'hardDrop')
     await vi.waitFor(() => expect(pig.seen.game?.score).toBeGreaterThan(0))
     pig.socket.close()
@@ -236,11 +238,60 @@ describe('leaderboard', () => {
     vi.spyOn(scores, 'add').mockImplementation(() => {
       throw new Error('disk full')
     })
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     dropMany(duck)
     await vi.waitFor(() => expect(duck.seen.winner).toBeNull())
-    duck.socket.emit('game:start')
+    duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(duck.seen.room?.isRunning).toBe(true))
     expect(log).toHaveBeenCalledOnce()
+  })
+})
+
+describe('modes', () => {
+  const blocksSeen = ({ seen }: ReturnType<typeof newClient>) =>
+    seen.game!.board.flat().filter((cell) => cell?.type === 'block').length
+
+  it('starts nothing in an unknown mode', async () => {
+    const duck = await joined('pond', 'duck')
+    duck.sendRaw('game:start', 'cheating')
+    duck.sendRaw('game:start')
+    await duck.join({})
+    expect(duck.seen.room?.isRunning).toBe(false)
+  })
+
+  it('tells everyone the mode', async () => {
+    const duck = await joined('pond', 'duck')
+    const pig = await joined('pond', 'pig')
+    duck.socket.emit('game:start', 'gravity')
+    await vi.waitFor(() => expect(pig.seen.room).toMatchObject({ isRunning: true, mode: 'gravity' }))
+  })
+
+  it('never sends landed pieces in invisible mode until the player is out', async () => {
+    const duck = await joined('pond', 'duck')
+    const pig = await joined('pond', 'pig')
+    duck.socket.emit('game:start', 'invisible')
+    duck.socket.emit('game:input', 'hardDrop')
+    pig.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(pig.seen.game?.score).toBeGreaterThan(0))
+    await vi.waitFor(() => expect(duck.seen.game?.score).toBeGreaterThan(0))
+    expect(blocksSeen(pig)).toBe(0)
+    // Opponents still see the spectrum, as in every mode.
+    await vi.waitFor(() =>
+      expect(Math.max(...duck.seen.spectrums![0]!.spectrum)).toBeGreaterThan(0),
+    )
+
+    for (let i = 0; i < 60; i++) pig.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(duck.seen.winner).toBe('duck'))
+    expect(blocksSeen(pig)).toBeGreaterThan(4)
+    expect(blocksSeen(duck)).toBe(4)
+  })
+
+  it('saves no scores outside classic mode', async () => {
+    const duck = await joined('pond', 'duck')
+    duck.socket.emit('game:start', 'gravity')
+    for (let i = 0; i < 60; i++) duck.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(duck.seen.winner).toBeNull())
+    expect(duck.seen.game!.score).toBeGreaterThan(0)
+    expect(scores.top(10)).toEqual([])
   })
 })
