@@ -8,7 +8,9 @@
   --error: #b3372f;
   --error-surface: #fdecea;
 
-  /* One colour per kind of piece. */
+  --selected: #fbeb8f;
+
+  /* One colour per kind of piece, for the tiles of the title. */
   --fill-I: #cfe3a1;
   --fill-J: #b9d9f5;
   --fill-L: #fbeb8f;

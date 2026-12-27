@@ -18,5 +18,5 @@
 }
 
 .option input:checked {
-  background: radial-gradient(circle, var(--outline) 35%, var(--fill-L) 45%);
+  background: radial-gradient(circle, var(--outline) 35%, var(--selected) 45%);
 }

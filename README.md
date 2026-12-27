@@ -186,7 +186,7 @@ The page connects by WebSocket from the start, without socket.io's usual HTTP ph
 
 ### Pieces and artwork
 
-Rotations follow the table in the subject. Each piece is drawn as a whole animal while it is intact. When a line clear cuts it, the remaining cells become plain blocks of the same colour.
+Rotations follow the table in the subject. Each piece is drawn as a whole animal while it is intact. When a line clear cuts it, each remaining cell becomes a cub of the same animal, a one-square picture (`<kind>-cub.png`).
 
 The same animals decorate the other screens: a pile on the home page and on the board before the first round (`piles.ts`), and one next to each player's name. They are only pictures, and the server knows nothing about them.
 

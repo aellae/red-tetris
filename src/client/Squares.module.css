@@ -5,45 +5,40 @@
   width: max-content;
 }
 
-.square {
-  border-radius: 25%;
-}
-
+/* What is left of a cut piece: each square is a cub of the same animal. */
 .square[data-square] {
-  border: 2px solid var(--outline);
-  background: var(--fill);
+  background: var(--cub) center / 100% 100% no-repeat;
 }
 
 .square[data-square='I'] {
-  --fill: var(--fill-I);
+  --cub: url('./animals/I-cub.png');
 }
 
 .square[data-square='J'] {
-  --fill: var(--fill-J);
+  --cub: url('./animals/J-cub.png');
 }
 
 .square[data-square='L'] {
-  --fill: var(--fill-L);
+  --cub: url('./animals/L-cub.png');
 }
 
 .square[data-square='O'] {
-  --fill: var(--fill-O);
+  --cub: url('./animals/O-cub.png');
 }
 
 .square[data-square='S'] {
-  --fill: var(--fill-S);
+  --cub: url('./animals/S-cub.png');
 }
 
 .square[data-square='T'] {
-  --fill: var(--fill-T);
+  --cub: url('./animals/T-cub.png');
 }
 
 .square[data-square='Z'] {
-  --fill: var(--fill-Z);
+  --cub: url('./animals/Z-cub.png');
 }
 
 .square[data-square='penalty'] {
-  --fill: #b5a598;
-
-  border-radius: 0;
+  border: 2px solid var(--outline);
+  background: #b5a598;
 }
