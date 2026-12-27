@@ -4,6 +4,35 @@
   justify-items: center;
 }
 
+.header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Looks like a button, but no taller than the room name: the board needs the height. */
+.home {
+  padding: 0.125rem 0.625rem;
+  border: 2px solid var(--outline);
+  border-radius: min(var(--radius), 12px);
+  background: var(--accent);
+  color: var(--outline);
+  font-weight: bold;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+/* Touch screens would keep the hover colour after a tap. */
+@media (hover: hover) {
+  .home:hover {
+    background: var(--accent-hover);
+  }
+}
+
+.home:active {
+  background: var(--accent-active);
+}
+
 .columns {
   display: flex;
   flex-wrap: wrap;

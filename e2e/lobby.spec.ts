@@ -72,6 +72,19 @@ test('leaving the page leaves the room, and the Back button returns to it', asyn
   await expect(players).toContainText('pig')
 })
 
+test('the Home button leaves a running game, and the opponent wins', async ({ join }) => {
+  const duck = await join('duck')
+  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  const pig = await join('pig')
+  await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
+  await start('classic', duck, pig)
+  await duck.getByRole('link', { name: 'Home' }).click()
+  await expect(duck).toHaveURL('/')
+  await expect(duck.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
+  await expect(pig.getByText('pig wins!')).toBeVisible()
+  await expect(pig.getByText('pig (host) (you)')).toBeVisible()
+})
+
 test('the page connects by WebSocket only, never over HTTP first', async ({ join }) => {
   // Leaving while switching from HTTP to WebSocket used to leave a ghost in the room.
   const page = await join('duck')

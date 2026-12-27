@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useLocation, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import type { JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin } from './actions.ts'
 import cardStyles from './Card.module.css'
@@ -100,7 +100,13 @@ export const Room = () => {
 
   return (
     <section className={styles.room}>
-      <h2>{room}</h2>
+      <header className={styles.header}>
+        {/* A link and not a button: Space would press a focused button, and it is also hard drop. */}
+        <Link to="/" className={styles.home}>
+          Home
+        </Link>
+        <h2>{room}</h2>
+      </header>
       {status === 'connecting' && (
         <p role="status" className={cardStyles.card}>
           Connecting…

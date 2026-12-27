@@ -75,6 +75,7 @@ The buttons only appear on touch screens. Other screens list the keys beside the
 - The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over.
 - Whoever opens a room with the form chooses whether it is private or public. Public rooms are listed on the home page, with a button to join them. A room opened by typing its URL is private.
 - Private only means not listed: anyone who knows the room's name can join. There are no passwords.
+- The Home button next to the room name leaves the room, even during a game. The player who leaves is out of that round.
 - Between rounds, every room shows a link to send to friends. It opens the home page with the room filled in, so they only add their name.
 - Nobody can join while a game is running.
 - Each field is 10 columns by 20 rows. Pieces fall at a constant speed.

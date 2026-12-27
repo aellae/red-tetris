@@ -259,6 +259,19 @@ describe('joining', () => {
     )
   })
 
+  it('goes home during a game, which leaves the room', () => {
+    const { socket } = renderJoined('/pond/duck', playing)
+    socket.connect.mockClear()
+    fireEvent.click(screen.getByRole('link', { name: 'Home' }))
+    expect(screen.getByRole('button', { name: 'Join' })).toBeInTheDocument()
+    expect(socket.disconnect).toHaveBeenCalledOnce()
+    // The home page needs a connection of its own, opened after the room's is closed.
+    expect(socket.connect).toHaveBeenCalledOnce()
+    expect(socket.connect.mock.invocationCallOrder[0]).toBeGreaterThan(
+      socket.disconnect.mock.invocationCallOrder[0]!,
+    )
+  })
+
   it('disconnects when leaving the page', () => {
     const { socket, unmount } = renderJoined('/pond/duck')
     unmount()
