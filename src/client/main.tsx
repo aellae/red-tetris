@@ -9,7 +9,9 @@ import { bindSocket } from './bindSocket.ts'
 import './index.css'
 import { createStore } from './store.ts'
 
-const socket = io({ autoConnect: false })
+// By default socket.io starts over HTTP and then switches. A player who left during the switch
+// stayed in the room for 45 seconds, because the server missed it.
+const socket = io({ autoConnect: false, transports: ['websocket'] })
 const store = createStore(socket)
 bindSocket(socket, store)
 bindPage(window, socket)
