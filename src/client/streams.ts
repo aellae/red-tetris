@@ -47,8 +47,8 @@ const KEYS: Readonly<Record<string, Input>> = {
   Space: 'hardDrop',
 }
 
-/** Holding a key repeats these. Holding Space must not drop piece after piece. */
-const REPEATABLE: readonly Input[] = ['left', 'right', 'softDrop']
+/** Holding a key or button repeats these. Holding Space must not drop piece after piece. */
+export const REPEATABLE: readonly Input[] = ['left', 'right', 'softDrop']
 
 type Press = Readonly<{ input: Input | undefined; event: KeyboardEvent }>
 type GamePress = Press & Readonly<{ input: Input }>

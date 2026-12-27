@@ -1,13 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { BOARD_WIDTH, createBoard } from '../shared/board.ts'
 import { spawnPiece } from '../shared/pieces.ts'
 import type { GameState, JoinReply, RoomState, TowerState } from '../shared/protocol.ts'
 import { App } from './App.tsx'
 import { bindSocket } from './bindSocket.ts'
 import { type GameSocket, createStore } from './store.ts'
+import { HOLD_DELAY_MS, REPEAT_MS } from './useHold.ts'
 
 /** Renders the app with a socket whose server side is played by the test. */
 const renderAt = (url: string) => {
@@ -92,6 +93,39 @@ describe('home page', () => {
 
     unmount()
     expect(socket.disconnect).toHaveBeenCalledOnce()
+  })
+
+  const fillIn = (room: string, player: string) => {
+    fireEvent.change(screen.getByLabelText('Room'), { target: { value: room } })
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: player } })
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }))
+  }
+
+  it.each([
+    ['pond', 'duck'],
+    ['étang', 'a-b_9'],
+  ])('joins %s as %s through the form', (room, player) => {
+    const { socket, receive } = renderAt('/')
+    fillIn(room, player)
+    expect(screen.getByRole('heading', { name: room })).toBeInTheDocument()
+    receive('connect')
+    expect(socket.emit).toHaveBeenCalledExactlyOnceWith(
+      'room:join',
+      { room, player },
+      expect.any(Function),
+    )
+  })
+
+  it.each([
+    ['', 'duck'],
+    ['pond', ''],
+    ['pond', 'd.ck'],
+    ['a/b', 'duck'],
+    ['pond', 'a'.repeat(17)],
+  ])('does not submit room "%s" with name "%s"', (room, player) => {
+    renderAt('/')
+    fillIn(room, player)
+    expect(screen.getByLabelText('Room')).toBeInTheDocument()
   })
 })
 
@@ -257,6 +291,53 @@ describe('playing', () => {
   })
 })
 
+describe('touch controls', () => {
+  const renderPlaying = () => {
+    vi.useFakeTimers()
+    onTestFinished(() => void vi.useRealTimers())
+    const app = renderJoined('/pond/duck', playing)
+    app.receive('game:state', gameState())
+    app.socket.emit.mockClear()
+    return app
+  }
+  const button = (name: string) => screen.getByRole('button', { name })
+
+  it.each([
+    ['Move left', 'left'],
+    ['Move right', 'right'],
+    ['Rotate', 'rotate'],
+    ['Soft drop', 'softDrop'],
+    ['Hard drop', 'hardDrop'],
+  ])('sends one input for a tap on %s', (name, input) => {
+    const { socket } = renderPlaying()
+    fireEvent.pointerDown(button(name))
+    fireEvent.pointerUp(button(name))
+    vi.advanceTimersByTime(1000)
+    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('game:input', input)
+  })
+
+  it('repeats movement while held, but not drops or turns', () => {
+    const { socket } = renderPlaying()
+    fireEvent.pointerDown(button('Move left'))
+    vi.advanceTimersByTime(HOLD_DELAY_MS + 2 * REPEAT_MS)
+    fireEvent.pointerUp(button('Move left'))
+    expect(socket.emit).toHaveBeenCalledTimes(4)
+    socket.emit.mockClear()
+    for (const name of ['Hard drop', 'Rotate']) fireEvent.pointerDown(button(name))
+    vi.advanceTimersByTime(1000)
+    expect(socket.emit).toHaveBeenCalledTimes(2)
+  })
+
+  it('disappears and stops repeating once the player is out', () => {
+    const { socket, receive } = renderPlaying()
+    fireEvent.pointerDown(button('Soft drop'))
+    receive('game:state', gameState({ piece: null, nextKind: null }))
+    vi.advanceTimersByTime(1000)
+    expect(screen.queryByRole('group', { name: 'Controls' })).not.toBeInTheDocument()
+    expect(socket.emit).toHaveBeenCalledOnce()
+  })
+})
+
 describe('opponents', () => {
   const flat = Array<number>(10).fill(0)
 
@@ -317,6 +398,7 @@ describe('towers mode', () => {
     const { socket } = renderTowers()
     expect(animals('Your tower')).toEqual(['O', 'S'])
     expect(animals('Next piece')).toEqual(['Z'])
+    expect(screen.getByRole('group', { name: 'Controls' })).toBeInTheDocument()
     expect(screen.getByLabelText('Height')).toHaveTextContent('7.5 / 12')
     expect(screen.queryByRole('img', { name: 'Your board' })).not.toBeInTheDocument()
     fireEvent.keyDown(window, { code: 'ArrowUp' })

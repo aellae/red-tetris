@@ -26,7 +26,7 @@ npm run build
 npm start
 ```
 
-Then open `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. To play against someone, open the same room with a different player name.
+Then open <http://localhost:3000> and fill in a room and a name, or go straight to `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. To play against someone, open the same room with a different player name.
 
 ### With make
 
@@ -63,12 +63,14 @@ Then open `http://localhost:3000/<room>/<player_name>`, for example <http://loca
 
 ## How to play
 
-| Key | Action |
-| --- | --- |
-| ← / → | Move the piece |
-| ↑ | Rotate |
-| ↓ | Soft drop |
-| Space | Hard drop |
+| Key | Touch button | Action |
+| --- | --- | --- |
+| ← / → | ← / → | Move the piece |
+| ↑ | ↻ | Rotate |
+| ↓ | ↓ | Soft drop |
+| Space | ↓↓ | Hard drop |
+
+The buttons only appear on touch screens. Holding a move or soft drop button repeats it, like holding the key.
 
 - The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over.
 - Nobody can join while a game is running.
@@ -103,6 +105,7 @@ In towers mode, inspired by Tricky Towers, pieces have real physics: they land o
 
 - The first tower to stay above the dashed line for 3 seconds wins, and its time is shown. Two towers finishing at the same moment is a draw.
 - Pieces that fall off are lost, but nobody is eliminated. If all opponents leave, the player who stays wins.
+- If nobody presses a key for 60 seconds, the round ends without a winner, so that an abandoned round doesn't keep the room closed.
 - Pieces enter from the left and the right in turn, and miss the platform unless you steer them.
 - Pieces move sideways by half squares. There are no lines, penalties or scores.
 - You see each opponent's name and height instead of a spectrum.
@@ -116,7 +119,7 @@ The 10 best scores of all rooms are shown on the home page and between rounds. T
 ```
  Browser (React + Redux)                     Node.js server
 ┌────────────────────────┐   inputs     ┌─────────────────────────┐
-│ keyboard → socket.io   │ ───────────► │ Game ─ Round ─ Player   │
+│ keys, touch → socket.io│ ───────────► │ Game ─ Round ─ Player   │
 │                        │              │          │              │
 │ components ← store     │ ◄─────────── │ pure board engine       │
 └────────────────────────┘  game state  └─────────────────────────┘
@@ -185,7 +188,7 @@ Each game mode is a `Round`: `ClassicRound` covers classic, invisible and heavy 
 
 `npm run coverage` enforces the subject's minimums: 70% of statements, functions and lines, and 50% of branches.
 
-`npm run e2e` runs the end-to-end tests in `e2e/`. They start the real server and play through the keyboard, with a separate browser session for each player: joining, host changes, a full match with penalties, every mode, and a server restart in the middle of a session. A smaller test does the same against `npm run dev`.
+`npm run e2e` runs the end-to-end tests in `e2e/`. They start the real server and play through the keyboard, or by touch on an emulated phone, with a separate browser session for each player: joining, host changes, a full match with penalties, every mode, the join form, and a server restart in the middle of a session. A smaller test does the same against `npm run dev`.
 
 ## Roadmap
 
@@ -208,3 +211,9 @@ Started only when the mandatory part is complete and working.
 - [x] **Game modes:** invisible pieces and increased gravity, chosen by the host
 - [x] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
 - [x] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, and the first tower to hold the target line wins
+
+### Ease of use
+
+- [x] **Join form:** room and name fields on the home page. Joining by URL still works
+- [x] **Idle limit in towers mode:** an abandoned round ends by itself
+- [x] **Touch controls:** buttons and a layout for phones and tablets

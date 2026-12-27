@@ -1,6 +1,7 @@
 import styles from './Field.module.css'
 import { Squares } from './Squares.tsx'
 import { useAppSelector } from './store.ts'
+import { TouchControls } from './TouchControls.tsx'
 import { useControls } from './useControls.ts'
 import { boardView, previewView } from './view.ts'
 
@@ -8,7 +9,8 @@ import { boardView, previewView } from './view.ts'
 export const Field = () => {
   const game = useAppSelector((state) => state.game)
   const isRunning = useAppSelector((state) => state.room.room?.isRunning ?? false)
-  useControls(isRunning && Boolean(game?.piece))
+  const isPlaying = isRunning && Boolean(game?.piece)
+  useControls(isPlaying)
   if (!game) return null
 
   return (
@@ -28,6 +30,7 @@ export const Field = () => {
           </p>
         </div>
       </div>
+      {isPlaying && <TouchControls />}
     </div>
   )
 }

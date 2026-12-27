@@ -65,7 +65,7 @@ test('leaving the page leaves the room, and the Back button returns to it', asyn
   const players = duck.getByRole('list', { name: 'Players' })
   await expect(players).toContainText('pig')
   await pig.goto('/')
-  await expect(pig.getByText('to join a game')).toBeVisible()
+  await expect(pig.getByRole('button', { name: 'Join' })).toBeVisible()
   await expect(players).not.toContainText('pig')
   await pig.goBack()
   await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
@@ -82,6 +82,28 @@ test('the page connects by WebSocket only, never over HTTP first', async ({ join
   await expect(page.getByText('duck (host) (you)')).toBeVisible()
   expect(requests.length).toBeGreaterThan(0)
   expect(requests.filter((url) => url.includes('transport=polling'))).toEqual([])
+})
+
+test('the form on the home page joins a room, next to someone who typed the URL', async ({
+  join,
+  room,
+}) => {
+  const duck = await join('duck')
+  await expect(duck.getByText('duck (host) (you)')).toBeVisible()
+  const pig = await join('pig')
+  await pig.goto('/')
+  await pig.getByLabel('Room').fill(room)
+  await pig.getByLabel('Your name').fill('not.valid')
+  await pig.getByRole('button', { name: 'Join' }).click()
+  await expect(pig).toHaveURL('/')
+  await pig.getByLabel('Your name').fill('piglet')
+  await pig.getByLabel('Your name').press('Enter')
+  await expect(pig).toHaveURL(`/${room}/piglet`)
+  await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
+  await expect(duck.getByRole('list', { name: 'Players' })).toContainText('piglet')
+  await pig.goBack()
+  await expect(pig.getByRole('button', { name: 'Join' })).toBeVisible()
+  await expect(duck.getByRole('list', { name: 'Players' })).not.toContainText('piglet')
 })
 
 test('an invalid name is explained', async ({ join }) => {

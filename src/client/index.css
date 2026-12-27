@@ -4,6 +4,39 @@
   /* Fits 20 rows, plus the headings, in the window height. */
   --board-square: clamp(14px, min(3.8dvh, 6vw), 36px);
   --square: var(--board-square);
+  --side-width: 8.5rem;
+}
+
+/* Phones: the board and the box beside it have to share the width. */
+@media (width <= 480px) {
+  :root {
+    --side-width: 6rem;
+
+    /* What is left of the width after the margins, the borders, the gap and that box. */
+    --board-square: clamp(
+      10px,
+      min(3.8dvh, (100vw - var(--side-width) - 3rem - 14px) / 10),
+      36px
+    );
+  }
+}
+
+/* Touch screens: also leaves room for the buttons under the board. */
+@media (pointer: coarse) {
+  :root {
+    --board-square: clamp(
+      10px,
+      min(3.1dvh, (100vw - var(--side-width) - 3rem - 14px) / 10),
+      36px
+    );
+  }
+}
+
+/* A phone on its side: the buttons are beside the board, and the title is hidden. */
+@media (pointer: coarse) and (orientation: landscape) and (height <= 500px) {
+  :root {
+    --board-square: clamp(10px, 3.4dvh, 36px);
+  }
 }
 
 *,

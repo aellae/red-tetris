@@ -4,6 +4,7 @@ import { AnimalPicture } from './AnimalPicture.tsx'
 import fieldStyles from './Field.module.css'
 import { Squares } from './Squares.tsx'
 import { useAppSelector } from './store.ts'
+import { TouchControls } from './TouchControls.tsx'
 import styles from './TowerField.module.css'
 import { useControls } from './useControls.ts'
 import { previewView } from './view.ts'
@@ -19,7 +20,8 @@ const PLACES = {
 export const TowerField = () => {
   const tower = useAppSelector((state) => state.tower.own)
   const isRunning = useAppSelector((state) => state.room.room?.isRunning ?? false)
-  useControls(isRunning && tower !== null)
+  const isPlaying = isRunning && tower !== null
+  useControls(isPlaying)
 
   return (
     <div className={fieldStyles.field}>
@@ -42,11 +44,12 @@ export const TowerField = () => {
           <p className={fieldStyles.score} aria-labelledby="height">
             {(tower?.height ?? 0).toFixed(1)} / {TARGET_HEIGHT}
           </p>
-          {isRunning && tower !== null && tower.holdMs > 0 && (
+          {isPlaying && tower.holdMs > 0 && (
             <p>Hold on! {(Math.max(0, HOLD_MS - tower.holdMs) / 1000).toFixed(1)} s</p>
           )}
         </div>
       </div>
+      {isPlaying && <TouchControls />}
     </div>
   )
 }

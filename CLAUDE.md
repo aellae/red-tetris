@@ -57,7 +57,7 @@ Our interpretation, where the subject is silent:
 - A name already used in the room is refused.
 - If the last players top out on the same tick, the game is a draw.
 - A disconnect counts as leaving. The client joins again by itself when it can, but as a new player: the old field is gone.
-- Room and player names take 1 to 16 letters, digits, `-` or `_`.
+- Room and player names take 1 to 16 letters, digits, `-` or `_`. The rule is `NAME_PATTERN` in the protocol, used by both the join form and the server.
 - At most 8 players per room, 100 rooms and 100 inputs per second per player. Inputs beyond that are dropped.
 - An error inside a round ends that round without a winner. It must never reach the process.
 
@@ -76,6 +76,7 @@ Our interpretation, where the subject is silent:
 - flyd: used only in `streams.ts`, `bindSocket.ts` and `useControls.ts`, and the streams feed Redux, which stays the only state store. Its last release is from 2018, but the subject recommends it by name, so keep it easy to replace.
 - Towers mode: `Tower` wraps Rapier 2D on the server; the client only places pictures with CSS. This is the one place where game logic is not pure functions, because a physics engine keeps state. Classic rules must stay pure.
 - Rapier runs in WebAssembly: free each `Tower` when its round ends or its player leaves, and never touch a removed body. Both mistakes crash the server.
+- A towers round ends without a winner after 60 seconds without input from anyone. It is a timeout and not a host button, because the host may be the one who is away.
 - Tower pieces enter from the sides on purpose. Entering from the middle, a player who touched nothing won almost every game.
 - The steered piece is not in the physics world until it touches something. Never release it deep inside another piece: the engine would fling them apart.
 

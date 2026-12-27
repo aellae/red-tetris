@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { type Browser, type Page, test as base, expect } from '@playwright/test'
+import { type Browser, type BrowserContextOptions, type Page, test as base, expect } from '@playwright/test'
 import {
   type Board,
   clearLines,
@@ -15,7 +15,7 @@ import type { GameMode, GameState } from '../src/shared/protocol.ts'
 
 export { expect }
 
-type Join = (player: string, room?: string) => Promise<Page>
+type Join = (player: string, options?: BrowserContextOptions) => Promise<Page>
 
 /** `join` opens a separate browser session per player, all in one room of this test's own. */
 export const test = base.extend<{ room: string; join: Join }>({
@@ -24,11 +24,11 @@ export const test = base.extend<{ room: string; join: Join }>({
   join: async ({ browser, baseURL, room }, provide) => {
     const pages: Page[] = []
     const errors: string[] = []
-    await provide(async (player, inRoom = room) => {
-      const page = await openPage(browser, baseURL)
+    await provide(async (player, options = {}) => {
+      const page = await openPage(browser, { baseURL, ...options })
       page.on('pageerror', (error) => errors.push(error.message))
       pages.push(page)
-      await page.goto(`/${inRoom}/${player}`)
+      await page.goto(`/${room}/${player}`)
       return page
     })
     await Promise.all(pages.map((page) => page.context().close()))
@@ -36,8 +36,8 @@ export const test = base.extend<{ room: string; join: Join }>({
   },
 })
 
-const openPage = async (browser: Browser, baseURL: string | undefined) =>
-  (await browser.newContext({ baseURL })).newPage()
+const openPage = async (browser: Browser, options: BrowserContextOptions) =>
+  (await browser.newContext(options)).newPage()
 
 export const MODE_NAMES: Readonly<Record<GameMode, RegExp>> = {
   classic: /Classic/,

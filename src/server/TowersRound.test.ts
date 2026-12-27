@@ -3,7 +3,7 @@ import { HOLD_MS } from '../shared/towers.ts'
 import { Game } from './Game.ts'
 import { PieceSequence } from './PieceSequence.ts'
 import { TOWER_TICK_MS } from './Tower.ts'
-import { TowersRound } from './TowersRound.ts'
+import { IDLE_MS, TowersRound } from './TowersRound.ts'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -76,6 +76,25 @@ it('is won by the player left when the others leave', () => {
   // Leaving after the end must not free the same physics world twice.
   game.leave('pig')
   expect(game.players).toEqual([])
+})
+
+it('ends without a winner when everyone is idle, so that others can join', () => {
+  const { game, over } = gameWith('duck', 'pig')
+  vi.advanceTimersByTime(IDLE_MS - 1000)
+  expect(over).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(1000 + TOWER_TICK_MS)
+  expect(over).toHaveBeenCalledExactlyOnceWith({ winner: null, seconds: null })
+  expect(game.join('cat', 'cat').name).toBe('cat')
+})
+
+it('goes on as long as one player is active', () => {
+  const { game, over } = gameWith('duck', 'pig')
+  for (let i = 0; i < 3; i++) {
+    vi.advanceTimersByTime(IDLE_MS - 1000)
+    game.input('pig', 'left')
+  }
+  expect(over).not.toHaveBeenCalled()
+  game.leave('duck')
 })
 
 it('can be followed by a classic round', () => {

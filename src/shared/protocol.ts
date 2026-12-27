@@ -7,6 +7,12 @@ export type Input = (typeof INPUTS)[number]
 export const GAME_MODES = ['classic', 'invisible', 'gravity', 'towers'] as const
 export type GameMode = (typeof GAME_MODES)[number]
 
+/**
+ * What room and player names look like. A string, so that the join form can use it as the
+ * `pattern` of its fields. Browsers need the hyphen escaped.
+ */
+export const NAME_PATTERN = String.raw`[\p{L}\p{N}_\-]{1,16}`
+
 export type JoinRequest = Readonly<{ room: string; player: string }>
 export type JoinRefusal =
   | 'invalid-name'
