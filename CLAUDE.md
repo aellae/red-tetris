@@ -49,6 +49,9 @@ Our interpretation, where the subject is silent:
 
 - A rotation that would collide is refused. No wall kicks.
 - Hard drop locks immediately.
+- Pieces are dealt in shuffled bags of all seven kinds.
+- Blocks above the top row (from locking or penalty rows) are lost. A player is only out when a new piece doesn't fit.
+- When penalty rows push the pile into the falling piece, the piece is lifted just clear of it.
 - The new host is the player who joined earliest.
 - A name already used in the room is refused.
 - If the last players top out on the same tick, the game is a draw.
