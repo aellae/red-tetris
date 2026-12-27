@@ -5,6 +5,7 @@ import styles from './JoinForm.module.css'
 import { PublicRooms } from './PublicRooms.tsx'
 import { RadioOption } from './RadioOption.tsx'
 import type { OpenedFromForm } from './Room.tsx'
+import { loadName, saveName } from './savedName.ts'
 
 const FIELDS = [
   { name: 'room', label: 'Room', missing: 'Enter a room.' },
@@ -21,7 +22,7 @@ export const JoinForm = () => {
   const navigate = useNavigate()
   // Set by the link that players share from their room.
   const invitedTo = useSearchParams()[0].get('room') ?? ''
-  const [values, setValues] = useState({ room: invitedTo, player: '' })
+  const [values, setValues] = useState(() => ({ room: invitedTo, player: loadName() }))
   const [isPublic, setIsPublic] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const playerInput = useRef<HTMLInputElement>(null)
@@ -45,6 +46,7 @@ export const JoinForm = () => {
   }
 
   const open = (room: string, state: OpenedFromForm) => {
+    saveName(values.player)
     const path = [room, values.player].map(encodeURIComponent).join('/')
     void navigate(`/${path}`, { state })
   }
@@ -81,6 +83,8 @@ export const JoinForm = () => {
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
+              // Typing then replaces a remembered name instead of adding to it.
+              onFocus={name === 'player' ? (event) => event.currentTarget.select() : undefined}
               onInvalid={(event) => showError(event, name, missing)}
               onChange={(event) => change(name, event.target.value)}
             />

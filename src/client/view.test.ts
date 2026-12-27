@@ -51,6 +51,19 @@ describe('boardView', () => {
     expect(squares[19]).toEqual(Array(10).fill('penalty'))
     expect(animals).toEqual([{ ...piece, key: 'falling' }])
   })
+
+  it('shows on request where the falling piece lands, under the piece itself', () => {
+    const piece = spawnPiece('O', BOARD_WIDTH)
+    const board = place(createBoard(), piece, 1)
+    const landed = drop(board, piece)
+    const guide = { ...landed, key: 'guide', isGuide: true }
+    expect(boardView(board, piece, true).animals.slice(1)).toEqual([
+      guide,
+      { ...piece, key: 'falling' },
+    ])
+    // Nothing left to show once it is down.
+    expect(boardView(board, landed, true).animals.slice(1)).toEqual([{ ...landed, key: 'falling' }])
+  })
 })
 
 describe('previewView', () => {

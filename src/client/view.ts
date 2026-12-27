@@ -1,10 +1,10 @@
-import type { Block, Board, Cell } from '../shared/board.ts'
+import { type Block, type Board, type Cell, drop } from '../shared/board.ts'
 import { type FallingPiece, type PieceKind, pieceCells, spawnPiece } from '../shared/pieces.ts'
 
 /** What a square shows: a leftover block, a penalty block, or nothing. */
 export type Square = PieceKind | 'penalty' | null
 /** A piece shown as a whole animal. */
-export type Animal = FallingPiece & Readonly<{ key: string }>
+export type Animal = FallingPiece & Readonly<{ key: string; isGuide?: boolean }>
 export type View = Readonly<{
   squares: readonly (readonly Square[])[]
   animals: readonly Animal[]
@@ -40,13 +40,22 @@ const toSquare = (cell: Cell, whole: ReadonlyMap<number, FallingPiece>): Square 
   return whole.has(cell.pieceId) ? null : cell.kind
 }
 
+/** Where the piece would land. Only a picture: the server alone decides where it locks. */
+const guideFor = (board: Board, piece: FallingPiece): readonly Animal[] => {
+  const landed = drop(board, piece)
+  return landed.y === piece.y ? [] : [{ ...landed, key: 'guide', isGuide: true }]
+}
+
 /** Whole pieces and the falling one as animals, everything else as squares. */
-export const boardView = (board: Board, piece: FallingPiece | null): View => {
+export const boardView = (board: Board, piece: FallingPiece | null, hasGuide = false): View => {
   const whole = wholePieces(board)
   const locked = [...whole].map(([id, place]) => ({ ...place, key: `piece-${id}` }))
   return {
     squares: board.map((row) => row.map((cell) => toSquare(cell, whole))),
-    animals: piece ? [...locked, { ...piece, key: 'falling' }] : locked,
+    // The falling piece comes last, so it is drawn over its guide.
+    animals: piece
+      ? [...locked, ...(hasGuide ? guideFor(board, piece) : []), { ...piece, key: 'falling' }]
+      : locked,
   }
 }
 

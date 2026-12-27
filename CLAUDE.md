@@ -28,7 +28,7 @@ Breaking one of these can fail the project.
 
 - `src/shared`: pure engine, protocol types, constants. Imports nothing from client or server.
 - `src/server`: Express, socket.io, classes. The classes hold state and call the shared engine; they don't reimplement its logic.
-- `src/client`: React function components, Redux Toolkit, CSS Modules. Renders server state and sends inputs. It never computes game outcomes.
+- `src/client`: React function components, Redux Toolkit, CSS Modules. Renders server state and sends inputs. It never computes game outcomes. The landing guide is only a picture, made with the shared `drop`, and is off in invisible mode because the page lacks the hidden blocks.
 - The server is authoritative. Validate every client payload at runtime, because TypeScript types don't protect the socket boundary.
 - The client uses `transports: ['websocket']`. Don't go back to the default: a player who left while socket.io switched from HTTP stayed in the room for 45 seconds.
 - Type both socket.io ends with the event maps in `src/shared`.

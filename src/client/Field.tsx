@@ -11,9 +11,12 @@ import { boardView, previewView } from './view.ts'
 export const Field = () => {
   const game = useAppSelector((state) => state.game)
   const isRunning = useAppSelector((state) => state.room.room?.isRunning ?? false)
+  const mode = useAppSelector((state) => state.room.room?.mode)
   const hasResult = useAppSelector((state) => state.room.result !== null)
   const isPlaying = isRunning && Boolean(game?.piece)
   useControls(isPlaying)
+  // In invisible mode the page doesn't know the landed blocks, so the guide would be wrong.
+  const hasGuide = isPlaying && mode !== 'invisible'
   if (!game) return null
   // Before the first round. Afterwards the board shows how the last round ended.
   const isWaiting = !isRunning && !hasResult && game.board.flat().every((cell) => cell === null)
@@ -21,7 +24,7 @@ export const Field = () => {
   return (
     <div className={styles.field}>
       <div className={styles.board}>
-        <Squares label="Your board" {...boardView(game.board, game.piece)} />
+        <Squares label="Your board" {...boardView(game.board, game.piece, hasGuide)} />
         {isWaiting && (
           <div className={styles.waiting}>
             <Pile side="left" />

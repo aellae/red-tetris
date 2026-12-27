@@ -30,7 +30,8 @@ test('every key does its job, and gravity works by itself', async ({ join }) => 
   await expect.poll(y).toBeGreaterThanOrEqual(height + 6)
 
   await page.keyboard.press('Space')
-  await expect(board(page).locator('img')).toHaveCount(2)
+  // The landed piece, the guide and the next piece.
+  await expect(board(page).locator('img')).toHaveCount(3)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
@@ -55,7 +56,7 @@ test('a solo game ends when the field is full, and can be played again', async (
   await expect(page.getByText('Game over')).toBeVisible()
   await start('classic', page)
   await expect(page.getByLabel('Score', { exact: true })).toHaveText(/^\d$/)
-  await expect(board(page).locator('img')).toHaveCount(1)
+  await expect(board(page).locator('img:not([data-guide])')).toHaveCount(1)
 })
 
 test('a full match: penalties, spectrums, scores and a winner', async ({ join, browserName }) => {

@@ -166,6 +166,32 @@ describe('home page', () => {
     expect(input).not.toHaveAccessibleDescription()
   })
 
+  it('remembers the name for the next visit, selected so that typing replaces it', () => {
+    const first = renderAt('/')
+    fillIn('pond', 'duck')
+    first.unmount()
+
+    renderAt('/?room=lake')
+    const name = screen.getByLabelText<HTMLInputElement>('Your name')
+    expect(name).toHaveValue('duck')
+    expect(name).toHaveFocus()
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, 4])
+  })
+
+  it('still joins when the browser blocks storage', () => {
+    const blocked = () => {
+      throw new Error('blocked')
+    }
+    const spies = [
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked),
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked),
+    ]
+    onTestFinished(() => spies.forEach((spy) => spy.mockRestore()))
+    renderAt('/')
+    fillIn('pond', 'duck')
+    expect(screen.getByRole('heading', { name: 'pond' })).toBeInTheDocument()
+  })
+
   it('shows every error at once, and starts at the first', () => {
     renderAt('/')
     fireEvent.click(screen.getByRole('button', { name: 'Join' }))
@@ -438,7 +464,8 @@ describe('lobby', () => {
 
     receive('room:state', roomState(playing))
     receive('game:state', gameState())
-    expect(pile()).toHaveLength(1)
+    // Only the falling piece and its guide.
+    expect(pile()).toHaveLength(2)
 
     receive('room:state', roomState())
     receive('game:over', { winner: null, seconds: null })
@@ -560,8 +587,24 @@ describe('playing', () => {
 
   it('draws the falling piece and the next one', () => {
     renderPlaying()
-    expect(animals('Your board')).toEqual(['T'])
+    expect(animals('Your board')).toEqual(['T', 'T'])
     expect(animals('Next piece')).toEqual(['I'])
+  })
+
+  const guides = () =>
+    screen.getByRole('img', { name: 'Your board' }).querySelectorAll('[data-guide]')
+
+  it('shows where the piece will land, until the round ends', () => {
+    const { receive } = renderPlaying()
+    expect(guides()).toHaveLength(1)
+    receive('room:state', roomState())
+    expect(guides()).toHaveLength(0)
+  })
+
+  it('has no landing guide in invisible mode, where it would be wrong', () => {
+    const { receive } = renderPlaying()
+    receive('room:state', roomState({ ...playing, mode: 'invisible' }))
+    expect(guides()).toHaveLength(0)
   })
 
   it("shows the player's score", () => {

@@ -11,14 +11,17 @@ type Props = Readonly<{
   /** In quarter turns, not necessarily whole ones. */
   rotation: number
   isSmooth?: boolean
+  /** Faded, to show where a piece would land. */
+  isGuide?: boolean
 }>
 
-export const AnimalPicture = ({ kind, rotation, x, y, isSmooth = false }: Props) => (
+export const AnimalPicture = ({ kind, rotation, x, y, isSmooth = false, isGuide = false }: Props) => (
   <img
     className={isSmooth ? `${styles.animal} ${styles.smooth}` : styles.animal}
     src={ANIMALS[kind]}
     alt=""
     data-animal={kind}
+    data-guide={isGuide || undefined}
     style={{ '--x': x, '--y': y, '--size': boxSize(kind), '--rotation': rotation } as CSSProperties}
   />
 )

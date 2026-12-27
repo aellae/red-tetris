@@ -72,9 +72,12 @@ Then open <http://localhost:3000> and fill in a room and a name, or go straight 
 | ↓ | ↓ | Soft drop |
 | Space | ↓↓ | Hard drop |
 
+A faded copy of the falling piece shows where it will land. Invisible mode doesn't have it, because the browser doesn't know where the hidden blocks are.
+
 The buttons only appear on touch screens. Other screens list the keys beside the board. Holding a move or soft drop key or button repeats it. The page times this itself, so it feels the same on every computer, and turning a piece doesn't interrupt moving it. With left and right both held, the last one pressed wins.
 
 - The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over. With others in the room, a host who doesn't start a round within 60 seconds passes the role to the next player, and goes to the end of the line.
+- The form remembers the name last used on this browser, in `localStorage`.
 - Whoever opens a room with the form chooses whether it is private or public. Public rooms are listed on the home page, with a button to join them. A room opened by typing its URL is private.
 - Private only means not listed: anyone who knows the room's name can join. There are no passwords.
 - The Home button next to the room name leaves the room, even during a game. The player who leaves is out of that round.
@@ -134,7 +137,7 @@ When a round ends, the score of everyone still in the room is saved, unless it i
 └────────────────────────┘  game state  └─────────────────────────┘
 ```
 
-**The server decides everything.** It runs the game loop, applies inputs, detects collisions and sends out the resulting state. The browser only sends key actions and draws what it receives, so clients cannot cheat or drift out of sync. The cost is that each input takes one network round trip to appear.
+**The server decides everything.** It runs the game loop, applies inputs, detects collisions and sends out the resulting state. The browser only sends key actions and draws what it receives, so clients cannot cheat or drift out of sync. The landing guide is the one thing the browser works out itself, with the shared `drop` function. It is only a picture: the server still decides where the piece lands. The cost is that each input takes one network round trip to appear.
 
 | Folder | Contents | Style |
 | --- | --- | --- |
@@ -240,3 +243,5 @@ Started only when the mandatory part is complete and working.
 - [x] **Steady key repeat:** held keys repeat at the game's own pace
 - [x] **Waiting players:** they join when the game ends, and an idle host passes the role on
 - [x] **Finding rooms:** a list of public rooms on the home page, and a link to share in each room
+- [x] **Landing guide:** a faded copy of the piece shows where it will land
+- [x] **Remembered name:** the form fills in the name used last time

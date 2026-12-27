@@ -8,6 +8,11 @@
   transform: rotate(calc(var(--rotation) * 90deg));
 }
 
+/* Where the falling piece would land. */
+.animal[data-guide] {
+  opacity: 0.35;
+}
+
 /* Tower positions arrive 20 times a second. This fills in the movement between them. Only the
    transform changes: with top and left, the browser would redo the layout for every frame. */
 .smooth {
