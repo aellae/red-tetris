@@ -32,7 +32,7 @@ Breaking one of these can fail the project.
 - The client uses `transports: ['websocket']`. Don't go back to the default: a player who left while socket.io switched from HTTP stayed in the room for 45 seconds.
 - Type both socket.io ends with the event maps in `src/shared`.
 - Each `Game` owns its piece sequence, which all its players read by index. Players must get identical pieces and spawn positions, even at different times.
-- Static files are matched before the `/<room>/<player_name>` fallback. Reserve room names that would collide with asset paths or `socket.io`.
+- Static files are matched before the `/<room>/<player_name>` fallback. `/<room>` alone opens the form, and only for a valid room name, so that missing files stay 404. Reserve room names that would collide with asset paths or `socket.io`.
 - Each mode is a `Round` (`ClassicRound`, `TowersRound`). `Game` and `GameLoop` know nothing about mode rules.
 
 ## Game rules
@@ -53,8 +53,10 @@ Our interpretation, where the subject is silent:
 - Pieces are dealt in shuffled bags of all seven kinds.
 - Blocks above the top row (from locking or penalty rows) are lost. A player is only out when a new piece doesn't fit.
 - When penalty rows push the pile into the falling piece, the piece is lifted just clear of it.
-- The new host is the player who joined earliest.
+- The new host is the player who joined earliest. With others in the room, a host who starts nothing for 60 seconds between rounds (`HOST_IDLE_MS`) moves to the end of the line. Later joins don't restart that time, or a busy public room would never get rid of an idle host.
 - A name already used in the room is refused.
+- The page asks again every 2 seconds after `already-running`, and after `name-taken` if it was in the room before. It plans each attempt after the last answer, because two requests at once would end in `already-joined`.
+- Held keys repeat with our own timers (`holds.ts`), not the system's repeat. Losing focus or using a shortcut releases all keys, because their keyup may never arrive.
 - If the last players top out on the same tick, the game is a draw.
 - A disconnect counts as leaving. The client joins again by itself when it can, but as a new player: the old field is gone.
 - Room and player names take 1 to 16 letters, digits, `-` or `_`. The rule is `NAME_PATTERN` in the protocol, used by both the join form and the server.
@@ -74,7 +76,7 @@ Our interpretation, where the subject is silent:
 - Each mode's look is a set of variables in `src/client/modes.css`, chosen by `data-mode`. Components use the variables and never check the mode for styling. Text placed directly on the page uses `--page-text`, because invisible mode has a dark page.
 - Scoring never decides the winner. The points are in `src/shared/score.ts` and in the README.
 - Modes: `GAME_MODES` in the protocol, chosen by the host with `game:start`. In invisible mode the server leaves landed blocks out of what it sends, so they can't be found in the browser. Each mode has its own best scores.
-- Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save is logged and must never stop a game. Towers is a race (`isRace`): its score is the winner's time in seconds, lowest first.
+- Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save or read is logged and must never stop a game. Towers is a race (`isRace`): its score is the winner's time in seconds, lowest first.
 - flyd: used only in `streams.ts`, `bindSocket.ts` and `useControls.ts`, and the streams feed Redux, which stays the only state store. Its last release is from 2018, but the subject recommends it by name, so keep it easy to replace.
 - Towers mode: `Tower` wraps Rapier 2D on the server; the client only places pictures with CSS. This is the one place where game logic is not pure functions, because a physics engine keeps state. Classic rules must stay pure.
 - Rapier runs in WebAssembly: free each `Tower` when its round ends or its player leaves, and never touch a removed body. Both mistakes crash the server.

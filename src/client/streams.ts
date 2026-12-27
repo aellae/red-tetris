@@ -6,14 +6,14 @@ import type { GameSocket } from './store.ts'
 // A stream is a value that changes over time. Here each key press or server message is a new
 // value, and new streams are derived from others with `map` and `filter`.
 
-/** Every key press on the target. Ending the stream removes the listener. */
-export const keyPresses = (target: EventTarget): flyd.Stream<KeyboardEvent> => {
-  const stream = flyd.stream<KeyboardEvent>()
+/** Every event of one kind on the target. Ending the stream removes the listener. */
+export const events = <E extends Event>(target: EventTarget, name: string): flyd.Stream<E> => {
+  const stream = flyd.stream<E>()
   const listener = (event: Event) => {
-    stream(event as KeyboardEvent)
+    stream(event as E)
   }
-  target.addEventListener('keydown', listener)
-  flyd.on(() => target.removeEventListener('keydown', listener), stream.end)
+  target.addEventListener(name, listener)
+  flyd.on(() => target.removeEventListener(name, listener), stream.end)
   return stream
 }
 
@@ -47,23 +47,33 @@ const KEYS: Readonly<Record<string, Input>> = {
   Space: 'hardDrop',
 }
 
-/** Holding a key or button repeats these. Holding Space must not drop piece after piece. */
-export const REPEATABLE: readonly Input[] = ['left', 'right', 'softDrop']
+type Key = Readonly<{ input: Input | undefined; event: KeyboardEvent }>
+type GameKey = Key & Readonly<{ input: Input }>
+type Keys = flyd.Stream<KeyboardEvent>
 
-type Press = Readonly<{ input: Input | undefined; event: KeyboardEvent }>
-type GamePress = Press & Readonly<{ input: Input }>
+const isGameKey = (key: Key): key is GameKey => key.input !== undefined
 
-const isGamePress = (press: Press): press is GamePress => {
-  const { ctrlKey, metaKey, altKey } = press.event
-  return press.input !== undefined && !ctrlKey && !metaKey && !altKey
-}
+const hasModifier = ({ ctrlKey, metaKey, altKey }: KeyboardEvent) => ctrlKey || metaKey || altKey
 
-/** Turns key presses into game inputs, dropping everything that is not one. */
-export const toInputs = (keys: flyd.Stream<KeyboardEvent>): flyd.Stream<Input> => {
-  const presses = flyd.map((event): Press => ({ input: KEYS[event.code], event }), keys)
-  const gamePresses = filter(isGamePress, presses)
+const toGameKeys = (keys: Keys): flyd.Stream<GameKey> =>
+  filter(isGameKey, flyd.map((event): Key => ({ input: KEYS[event.code], event }), keys))
+
+/** The inputs whose key goes down. The system's own repeats are dropped: see `createHolds`. */
+export const toPresses = (keysDown: Keys): flyd.Stream<Input> => {
+  const gameKeys = filter(({ event }) => !hasModifier(event), toGameKeys(keysDown))
   // Otherwise arrows and Space would also scroll the page.
-  flyd.on(({ event }) => event.preventDefault(), gamePresses)
-  const wanted = filter(({ input, event }) => !event.repeat || REPEATABLE.includes(input), gamePresses)
-  return flyd.map(({ input }) => input, wanted)
+  flyd.on(({ event }) => event.preventDefault(), gameKeys)
+  const presses = filter(({ event }) => !event.repeat, gameKeys)
+  return flyd.map(({ input }) => input, presses)
 }
+
+/** The inputs whose key comes up. */
+export const toReleases = (keysUp: Keys): flyd.Stream<Input> =>
+  flyd.map(({ input }) => input, toGameKeys(keysUp))
+
+/**
+ * Moments after which a key can come up without the page hearing of it: when the window loses
+ * focus, and on a Mac while Command is held.
+ */
+export const toInterruptions = (keysDown: Keys, blurs: flyd.Stream<Event>): flyd.Stream<Event> =>
+  flyd.merge(filter(hasModifier, keysDown), blurs)

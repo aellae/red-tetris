@@ -7,8 +7,9 @@ import { spawnPiece } from '../shared/pieces.ts'
 import type { GameState, JoinReply, Leaderboards, RoomState, TowerState } from '../shared/protocol.ts'
 import { App } from './App.tsx'
 import { bindSocket } from './bindSocket.ts'
+import { KEY_TIMING, TOUCH_TIMING } from './holds.ts'
+import { RETRY_MS } from './Room.tsx'
 import { type GameSocket, createStore } from './store.ts'
-import { HOLD_DELAY_MS, REPEAT_MS } from './useHold.ts'
 
 /** Renders the app with a socket whose server side is played by the test. */
 const renderAt = (url: string) => {
@@ -186,8 +187,8 @@ describe('home page', () => {
     )
   })
 
-  it('fills in the room from an invitation, and asks for the name', () => {
-    renderAt('/?room=%C3%A9tang')
+  it.each(['/?room=%C3%A9tang', '/%C3%A9tang'])('fills in the room from %s, and asks for the name', (url) => {
+    renderAt(url)
     expect(screen.getByLabelText('Room')).toHaveValue('étang')
     expect(screen.getByLabelText('Your name')).toHaveFocus()
   })
@@ -251,14 +252,73 @@ describe('joining', () => {
   it('explains a refusal and lets the player try again', () => {
     const { receive, answerJoin } = renderAt('/pond/duck')
     receive('connect')
-    answerJoin({ ok: false, reason: 'already-running' })
-    expect(screen.getByRole('alert')).toHaveTextContent('A game is running')
+    answerJoin({ ok: false, reason: 'room-full' })
+    expect(screen.getByRole('alert')).toHaveTextContent('This room is full')
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     receive('room:state', roomState())
     answerJoin({ ok: true })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Players' })).toBeInTheDocument()
+  })
+
+  const joins = (socket: ReturnType<typeof renderAt>['socket']) =>
+    socket.emit.mock.calls.filter(([event]) => event === 'room:join').length
+
+  const useFakeTime = () => {
+    vi.useFakeTimers()
+    onTestFinished(() => void vi.useRealTimers())
+  }
+
+  it('joins by itself when the running game ends, asking again only after an answer', () => {
+    useFakeTime()
+    const { socket, receive, answerJoin } = renderAt('/pond/duck')
+    receive('connect')
+    answerJoin({ ok: false, reason: 'already-running' })
+    expect(screen.getByRole('alert')).toHaveTextContent('A game is running')
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(RETRY_MS * 3))
+    expect(joins(socket)).toBe(2)
+    answerJoin({ ok: false, reason: 'already-running' })
+    act(() => vi.advanceTimersByTime(RETRY_MS))
+    expect(joins(socket)).toBe(3)
+
+    receive('room:state', roomState())
+    answerJoin({ ok: true })
+    act(() => vi.advanceTimersByTime(RETRY_MS * 3))
+    expect(joins(socket)).toBe(3)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('stops asking when the player leaves', () => {
+    useFakeTime()
+    const { socket, receive, answerJoin, unmount } = renderAt('/pond/duck')
+    receive('connect')
+    answerJoin({ ok: false, reason: 'already-running' })
+    unmount()
+    vi.advanceTimersByTime(RETRY_MS * 3)
+    expect(joins(socket)).toBe(1)
+  })
+
+  it('waits for its own lost connection to free the name, but not for another player', () => {
+    useFakeTime()
+    const stranger = renderAt('/pond/duck')
+    stranger.receive('connect')
+    stranger.answerJoin({ ok: false, reason: 'name-taken' })
+    act(() => vi.advanceTimersByTime(RETRY_MS * 3))
+    expect(joins(stranger.socket)).toBe(1)
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    stranger.unmount()
+
+    const { socket, receive, answerJoin } = renderJoined('/pond/duck')
+    receive('disconnect')
+    receive('connect')
+    answerJoin({ ok: false, reason: 'name-taken' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Your lost connection')
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(RETRY_MS))
+    expect(joins(socket)).toBe(3)
   })
 
   it('offers no retry for a name that will never be valid', () => {
@@ -501,12 +561,81 @@ describe('playing', () => {
     expect(rows()).toEqual(expected)
   })
 
-  it('repeats movement while a key is held, but not drops or turns', () => {
-    const { socket } = renderPlaying()
-    for (const code of ['ArrowLeft', 'Space', 'ArrowUp']) {
-      fireEvent.keyDown(window, { code, repeat: true })
+  describe('holding keys', () => {
+    const { delayMs, repeatMs } = KEY_TIMING
+    const holdKeys = () => {
+      vi.useFakeTimers()
+      onTestFinished(() => void vi.useRealTimers())
+      const app = renderPlaying()
+      const down = (code: string, options = {}) => fireEvent.keyDown(window, { code, ...options })
+      const up = (code: string) => fireEvent.keyUp(window, { code })
+      /** The inputs sent since the last call. */
+      const sent = () => {
+        const inputs = app.socket.emit.mock.calls.map(([, input]) => input as string)
+        app.socket.emit.mockClear()
+        return inputs
+      }
+      return { ...app, down, up, sent }
     }
-    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('game:input', 'left')
+
+    it('repeats movement at our own pace until the key comes up', () => {
+      const { down, up, sent } = holdKeys()
+      down('ArrowLeft')
+      vi.advanceTimersByTime(delayMs - 1)
+      expect(down('ArrowLeft', { repeat: true })).toBe(false)
+      expect(sent()).toEqual(['left'])
+      vi.advanceTimersByTime(1 + 2 * repeatMs)
+      expect(sent()).toEqual(['left', 'left', 'left'])
+      up('ArrowLeft')
+      vi.advanceTimersByTime(1000)
+      expect(sent()).toEqual([])
+    })
+
+    it('does not repeat drops or turns', () => {
+      const { down, sent } = holdKeys()
+      down('Space')
+      down('ArrowUp')
+      vi.advanceTimersByTime(1000)
+      expect(sent()).toEqual(['hardDrop', 'rotate'])
+    })
+
+    it('keeps moving while the player turns the piece', () => {
+      const { down, up, sent } = holdKeys()
+      down('ArrowLeft')
+      down('ArrowUp')
+      up('ArrowUp')
+      vi.advanceTimersByTime(delayMs)
+      expect(sent()).toEqual(['left', 'rotate', 'left'])
+    })
+
+    it('follows the last direction when both are held', () => {
+      const { down, up, sent } = holdKeys()
+      down('ArrowLeft')
+      down('ArrowRight')
+      up('ArrowLeft')
+      vi.advanceTimersByTime(delayMs)
+      expect(sent()).toEqual(['left', 'right', 'right'])
+    })
+
+    it.each([
+      ['the window loses focus', () => fireEvent.blur(window)],
+      ['a shortcut starts', () => fireEvent.keyDown(window, { code: 'MetaLeft', metaKey: true })],
+    ])('stops when %s, because the key may come up unseen', (_case, interrupt) => {
+      const { down, sent } = holdKeys()
+      down('ArrowLeft')
+      interrupt()
+      vi.advanceTimersByTime(1000)
+      expect(sent()).toEqual(['left'])
+    })
+
+    it('stops when the player is out', () => {
+      const { down, sent, receive } = holdKeys()
+      down('ArrowDown')
+      receive('room:state', roomState({ isRunning: true }))
+      receive('game:state', gameState({ piece: null, nextKind: null }))
+      vi.advanceTimersByTime(1000)
+      expect(sent()).toEqual(['softDrop'])
+    })
   })
 
   it('leaves other keys and browser shortcuts alone', () => {
@@ -554,7 +683,7 @@ describe('touch controls', () => {
   it('repeats movement while held, but not drops or turns', () => {
     const { socket } = renderPlaying()
     fireEvent.pointerDown(button('Move left'))
-    vi.advanceTimersByTime(HOLD_DELAY_MS + 2 * REPEAT_MS)
+    vi.advanceTimersByTime(TOUCH_TIMING.delayMs + 2 * TOUCH_TIMING.repeatMs)
     fireEvent.pointerUp(button('Move left'))
     expect(socket.emit).toHaveBeenCalledTimes(4)
     socket.emit.mockClear()

@@ -46,7 +46,9 @@ it('is won by the first tower to hold the line, with its time', () => {
     winner: players[1],
     seconds: expect.closeTo(4.3, 0),
   })
-  expect(vi.getTimerCount()).toBe(0)
+  expect(game.isRunning).toBe(false)
+  // Only the wait for the host to start again.
+  expect(vi.getTimerCount()).toBe(1)
 })
 
 it('is a draw when two towers get there on the same tick', () => {

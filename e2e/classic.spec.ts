@@ -34,6 +34,20 @@ test('every key does its job, and gravity works by itself', async ({ join }) => 
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
+test('a held key keeps moving the piece, also while it turns', async ({ join }) => {
+  const page = await join('duck')
+  await start('classic', page)
+  await page.keyboard.down('ArrowLeft')
+  await page.keyboard.press('ArrowUp')
+  // At the wall, at most one empty column is left beside the piece in its box.
+  await expect.poll(async () => (await fallingPiece(page)).x).toBeLessThanOrEqual(0)
+  await page.keyboard.up('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  const x = (await fallingPiece(page)).x
+  await page.waitForTimeout(400)
+  expect((await fallingPiece(page)).x).toBeGreaterThanOrEqual(x)
+})
+
 test('a solo game ends when the field is full, and can be played again', async ({ join }) => {
   const page = await join('duck')
   await start('classic', page)

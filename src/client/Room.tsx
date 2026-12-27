@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import type { JoinRefusal } from '../shared/protocol.ts'
+import { HOST_IDLE_MS, type JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin } from './actions.ts'
 import cardStyles from './Card.module.css'
 import { Field } from './Field.tsx'
@@ -22,20 +22,39 @@ export type OpenedFromForm = Readonly<{ isPublic: boolean }>
 const REFUSALS: Readonly<Record<JoinRefusal, string>> = {
   'invalid-name': 'Room and player names take 1 to 16 letters, digits, hyphens or underscores.',
   'name-taken': 'Someone in this room already has that name.',
-  'already-running': 'A game is running. You can join when it ends.',
+  'already-running': 'A game is running. You will join by yourself when it ends.',
   'already-joined': 'You are already in a room.',
   'room-full': 'This room is full.',
   'server-full': 'There are too many rooms open. Try again later, or join an existing one.',
 }
 
+const OWN_GHOST =
+  'Your lost connection still holds your name. You will rejoin by yourself in a few seconds.'
+
+/** How long to wait before asking again, when a refusal will pass by itself. */
+export const RETRY_MS = 2000
+
 const Refusal = ({ reason }: { reason: JoinRefusal }) => {
   const dispatch = useAppDispatch()
+  const { refusals, wasJoined } = useAppSelector((state) => state.room)
+  // After a lost connection, the name is usually held by this player's own old connection.
+  const isOwnGhost = reason === 'name-taken' && wasJoined
+  const retries = reason === 'already-running' || isOwnGhost
+
+  // Planned after each answer and not at fixed times, so there is never more than one request
+  // on its way. A second one would be refused with "already joined".
+  useEffect(() => {
+    if (!retries) return
+    const timer = window.setTimeout(() => dispatch(requestJoin()), RETRY_MS)
+    return () => window.clearTimeout(timer)
+  }, [dispatch, retries, refusals])
+
   return (
     <>
       <p role="alert" className={`${cardStyles.card} ${cardStyles.error}`}>
-        {REFUSALS[reason]}
+        {isOwnGhost ? OWN_GHOST : REFUSALS[reason]}
       </p>
-      {reason !== 'invalid-name' && (
+      {reason !== 'invalid-name' && !retries && (
         <button type="button" onClick={() => dispatch(requestJoin())}>
           Try again
         </button>
@@ -76,6 +95,11 @@ const Lobby = () => {
         )}
         {!room.isRunning && !isHost && (
           <p className={cardStyles.card}>Waiting for {room.host} to start</p>
+        )}
+        {!room.isRunning && room.players.length > 1 && (
+          <p className={cardStyles.card}>
+            A host who doesn’t start within {HOST_IDLE_MS / 1000} seconds passes the role on
+          </p>
         )}
         {!room.isRunning && <Leaderboard initialMode={room.mode} />}
       </div>

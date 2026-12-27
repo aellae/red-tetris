@@ -25,7 +25,7 @@ afterAll(async () => {
 })
 
 describe('createApp', () => {
-  it.each(['/', '/pond/duck'])('serves the client page at %s', async (url) => {
+  it.each(['/', '/pond/duck', '/pond', '/%C3%A9tang'])('serves the client page at %s', async (url) => {
     const response = await fetch(baseUrl + url)
     expect(response.status).toBe(200)
     expect(await response.text()).toContain('Red Tetris')
@@ -37,7 +37,7 @@ describe('createApp', () => {
     expect(response.headers.get('content-type')).toContain('javascript')
   })
 
-  it.each(['/pond', '/assets/missing.png'])('answers 404 at %s', async (url) => {
+  it.each(['/robots.txt', '/assets', '/assets/missing.png'])('answers 404 at %s', async (url) => {
     expect((await fetch(baseUrl + url)).status).toBe(404)
   })
 

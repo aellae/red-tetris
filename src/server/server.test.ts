@@ -371,6 +371,18 @@ describe('leaderboard', () => {
     expect(scores.top('classic', 10)).toEqual([])
   })
 
+  it('lets visitors in and play when reading fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => log.mockRestore())
+    vi.spyOn(scores, 'topOfEachMode').mockImplementation(() => {
+      throw new Error('disk error')
+    })
+    const duck = await joined('pond', 'duck')
+    await start('classic', duck)
+    expect(duck.seen.leaderboards).toBeUndefined()
+    expect(log).toHaveBeenCalledOnce()
+  })
+
   it('does not stop the game when saving fails', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     onTestFinished(() => log.mockRestore())

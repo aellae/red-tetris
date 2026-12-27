@@ -26,13 +26,13 @@ test('a taken name is refused until it is free again', async ({ join }) => {
   }).toPass()
 })
 
-test('nobody can join a running game, but they can join the next one', async ({ join }) => {
+test('nobody can join a running game, but they join by themselves when it ends', async ({ join }) => {
   const duck = await join('duck')
   await start('classic', duck)
   const cat = await join('cat')
   await expect(cat.getByRole('alert')).toContainText('A game is running')
+  await expect(cat.getByRole('button', { name: 'Try again' })).toHaveCount(0)
   await lose(duck)
-  await cat.getByRole('button', { name: 'Try again' }).click()
   await expect(cat.getByText('Waiting for duck to start')).toBeVisible()
 })
 
@@ -119,6 +119,14 @@ test('the form on the home page joins a room, next to someone who typed the URL'
   await pig.goBack()
   await expect(pig.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
   await expect(duck.getByRole('list', { name: 'Players' })).not.toContainText('piglet')
+})
+
+test('a URL with only a room asks for the name', async ({ join, room }) => {
+  const page = await join('duck')
+  await page.goto(`/${room}`)
+  await expect(page).toHaveURL(`/?room=${room}`)
+  await expect(page.getByLabel('Room', { exact: true })).toHaveValue(room)
+  await expect(page.getByLabel('Your name')).toBeFocused()
 })
 
 test('an invalid name is explained', async ({ join }) => {

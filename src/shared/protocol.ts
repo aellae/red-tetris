@@ -13,6 +13,9 @@ export type GameMode = (typeof GAME_MODES)[number]
  */
 export const NAME_PATTERN = String.raw`[\p{L}\p{N}_\-]{1,16}`
 
+/** With others waiting, a host who doesn't start a round for this long passes the role on. */
+export const HOST_IDLE_MS = 60_000
+
 export type JoinRequest = Readonly<{
   room: string
   player: string
@@ -29,7 +32,7 @@ export type JoinRefusal =
 export type JoinReply = Readonly<{ ok: true } | { ok: false; reason: JoinRefusal }>
 
 export type RoomState = Readonly<{
-  /** In joining order. */
+  /** The host first, then the others in the order in which they would become host. */
   players: readonly Readonly<{ name: string; isPlaying: boolean }>[]
   host: string | null
   isRunning: boolean

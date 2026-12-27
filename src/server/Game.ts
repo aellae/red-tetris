@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { GameMode, Input } from '../shared/protocol.ts'
+import { type GameMode, HOST_IDLE_MS, type Input } from '../shared/protocol.ts'
 import { ClassicRound } from './ClassicRound.ts'
 import { GameError } from './GameError.ts'
 import { GameLoop } from './GameLoop.ts'
@@ -30,9 +30,10 @@ export class Game extends EventEmitter<GameEvents> {
   readonly isPublic: boolean
   readonly #random: () => number
   readonly #loop = new GameLoop()
-  /** In joining order. */
+  /** In joining order, except that a host who was idle moves to the end. */
   #players: readonly Player[] = []
   #round: Round | null = null
+  #hostTimer: NodeJS.Timeout | undefined
   #mode: GameMode = 'classic'
 
   constructor(isPublic = false, random: () => number = Math.random) {
@@ -45,7 +46,7 @@ export class Game extends EventEmitter<GameEvents> {
     return this.#players
   }
 
-  /** Whoever has been here longest, so the role passes on by itself when the host leaves. */
+  /** The first in line, so the role passes on by itself when the host leaves. */
   get host(): Player | null {
     return this.#players[0] ?? null
   }
@@ -74,6 +75,8 @@ export class Game extends EventEmitter<GameEvents> {
     if (this.#players.some((player) => player.name === name)) throw new GameError('name-taken')
     const player = new Player(id, name)
     this.#players = [...this.#players, player]
+    // Later players don't restart the wait, or a busy room would never get rid of an idle host.
+    if (this.#players.length === 2) this.#waitForHost()
     this.emit('change')
     return player
   }
@@ -81,7 +84,9 @@ export class Game extends EventEmitter<GameEvents> {
   leave(id: string): void {
     const leaving = this.#find(id)
     if (!leaving) return
+    const wasHost = leaving === this.host
     this.#players = this.#players.filter((player) => player !== leaving)
+    if (wasHost || this.#players.length < 2) this.#waitForHost()
     if (this.isRunning) this.#play((round) => round.leave(leaving))
     else this.emit('change')
   }
@@ -97,6 +102,7 @@ export class Game extends EventEmitter<GameEvents> {
     this.#round = round
     this.#mode = mode
     this.#loop.start(round.tickMs, () => this.#play((current) => current.tick()))
+    this.#waitForHost()
     this.emit('change')
     return true
   }
@@ -151,6 +157,25 @@ export class Game extends EventEmitter<GameEvents> {
       // After a physics error, freeing the physics world can fail too.
       console.error('Could not clean up a round', error)
     }
+    this.#waitForHost()
+  }
+
+  /**
+   * Only the host can start, so one who walked away would keep the others waiting for ever.
+   * Restarts the wait, or just stops it during a round or when nobody else is there.
+   */
+  #waitForHost(): void {
+    clearTimeout(this.#hostTimer)
+    if (this.isRunning || this.#players.length < 2) return
+    this.#hostTimer = setTimeout(() => this.#passHostOn(), HOST_IDLE_MS)
+  }
+
+  #passHostOn(): void {
+    const [idle, ...others] = this.#players
+    if (!idle) return
+    this.#players = [...others, idle]
+    this.#waitForHost()
+    this.emit('change')
   }
 
   #find(id: string): Player | undefined {

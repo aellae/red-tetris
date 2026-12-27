@@ -26,7 +26,7 @@ npm run build
 npm start
 ```
 
-Then open <http://localhost:3000> and fill in a room and a name, or go straight to `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. To play against someone, send them the link shown in the room, or open the same room with a different player name.
+Then open <http://localhost:3000> and fill in a room and a name, or go straight to `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. With only a room, as in `/pond`, the form opens with that room filled in. To play against someone, send them the link shown in the room, or open the same room with a different player name.
 
 ### With make
 
@@ -70,14 +70,15 @@ Then open <http://localhost:3000> and fill in a room and a name, or go straight 
 | ↓ | ↓ | Soft drop |
 | Space | ↓↓ | Hard drop |
 
-The buttons only appear on touch screens. Other screens list the keys beside the board. Holding a move or soft drop button repeats it, like holding the key.
+The buttons only appear on touch screens. Other screens list the keys beside the board. Holding a move or soft drop key or button repeats it. The page times this itself, so it feels the same on every computer, and turning a piece doesn't interrupt moving it. With left and right both held, the last one pressed wins.
 
-- The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over.
+- The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over. With others in the room, a host who doesn't start a round within 60 seconds passes the role to the next player, and goes to the end of the line.
 - Whoever opens a room with the form chooses whether it is private or public. Public rooms are listed on the home page, with a button to join them. A room opened by typing its URL is private.
 - Private only means not listed: anyone who knows the room's name can join. There are no passwords.
 - The Home button next to the room name leaves the room, even during a game. The player who leaves is out of that round.
 - Between rounds, every room shows a link to send to friends. It opens the home page with the room filled in, so they only add their name.
-- Nobody can join while a game is running.
+- Nobody can join while a game is running. The page of someone who tries keeps asking, and joins when the game ends.
+- After a lost connection the page joins again by itself, as a new player. If the server still counts the old connection, it keeps trying until the name is free.
 - Each field is 10 columns by 20 rows. Pieces fall at a constant speed.
 - A piece that lands locks on the next tick, which leaves a moment for a last adjustment.
 - Clearing `n` lines at once adds `n - 1` indestructible rows to the bottom of every opponent's field.
@@ -150,10 +151,10 @@ When a round ends, the score of everyone still in the room is saved, unless it i
 
 ### Streams (bonus)
 
-The client treats key presses and server messages as [flyd](https://github.com/paldepind/flyd) streams, which it filters, maps and merges:
+The client treats key events and server messages as [flyd](https://github.com/paldepind/flyd) streams, which it filters, maps and merges:
 
 ```
-key presses ─► game keys only ─► no unwanted repeats ─► inputs ──► server
+keys down, keys up ─► game keys only ─► presses, releases ─► hold timers ──► server
 server messages ─► one Redux action each ─► merged ──► store ──► components
 ```
 
@@ -166,7 +167,7 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 | Client → server | `room:join` | Room, player name, and whether the room should be public, which only counts for the player who opens it. The reply is success or a reason for refusal |
 | Client → server | `game:start` | Game mode: `classic`, `invisible`, `gravity` or `towers`. Host only, also used to restart |
 | Client → server | `game:input` | `left`, `right`, `rotate`, `softDrop` or `hardDrop` |
-| Server → client | `room:state` | Players, host, game mode, and whether a game is running and the room is public |
+| Server → client | `room:state` | Players (the host first), host, game mode, and whether a game is running and the room is public |
 | Server → client | `game:state` | The player's own board, current piece, next piece and score |
 | Server → client | `game:spectrums` | Name, column heights and score of each opponent |
 | Server → client | `tower:state` | Towers mode: the player's own pieces, next piece, height and hold time |
@@ -179,7 +180,7 @@ The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The 
 
 Room and player names take 1 to 16 letters, digits, hyphens or underscores. `assets` is not available as a room name, in upper or lower case.
 
-To keep one client from overloading the server, a room takes at most 8 players, there can be 100 rooms at once, and each player can send 100 inputs per second. Joining beyond a limit is refused with a reason, and extra inputs are ignored. If an error happens in a round, it is logged and only that round ends, without a winner.
+To keep one client from overloading the server, a room takes at most 8 players, there can be 100 rooms at once, and each player can send 100 inputs per second. Joining beyond a limit is refused with a reason, and extra inputs are ignored. If an error happens in a round, it is logged and only that round ends, without a winner. If the leaderboard file can't be read or written, that is logged too and the games go on.
 
 The page connects by WebSocket from the start, without socket.io's usual HTTP phase. Closing the connection counts as leaving the room, and a connection that goes silent is closed after about 10 seconds. A room is deleted when its last player leaves.
 
@@ -228,4 +229,6 @@ Started only when the mandatory part is complete and working.
 - [x] **Join form:** room and name fields on the home page. Joining by URL still works
 - [x] **Idle limit in towers mode:** an abandoned round ends by itself
 - [x] **Touch controls:** buttons and a layout for phones and tablets
+- [x] **Steady key repeat:** held keys repeat at the game's own pace
+- [x] **Waiting players:** they join when the game ends, and an idle host passes the role on
 - [x] **Finding rooms:** a list of public rooms on the home page, and a link to share in each room

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { HOST_IDLE_MS } from '../shared/protocol.ts'
 import { ClassicRound } from './ClassicRound.ts'
 import { Game, TICK_MS } from './Game.ts'
 import { PieceSequence } from './PieceSequence.ts'
@@ -63,6 +64,68 @@ describe('players', () => {
     game.leave('nobody')
     game.input('nobody', 'left')
     expect(change).not.toHaveBeenCalled()
+  })
+})
+
+describe('an idle host', () => {
+  const names = (game: Game) => game.players.map(({ name }) => name)
+
+  it('passes the role on, to one player after another', () => {
+    const { game } = gameWith('duck', 'pig', 'cat')
+    const change = vi.fn()
+    game.on('change', change)
+    vi.advanceTimersByTime(HOST_IDLE_MS - 1)
+    expect(game.host?.name).toBe('duck')
+    vi.advanceTimersByTime(1)
+    expect(names(game)).toEqual(['pig', 'cat', 'duck'])
+    expect(change).toHaveBeenCalledOnce()
+    expect(game.start('duck')).toBe(false)
+    vi.advanceTimersByTime(HOST_IDLE_MS)
+    expect(game.host?.name).toBe('cat')
+  })
+
+  it('stays host while alone', () => {
+    const { game } = gameWith('duck', 'pig')
+    game.leave('pig')
+    vi.advanceTimersByTime(HOST_IDLE_MS * 2)
+    expect(vi.getTimerCount()).toBe(0)
+    game.join('cat', 'cat')
+    vi.advanceTimersByTime(HOST_IDLE_MS - 1)
+    expect(game.host?.name).toBe('duck')
+  })
+
+  it('gets no extra time when others come and go', () => {
+    const { game } = gameWith('duck', 'pig')
+    vi.advanceTimersByTime(HOST_IDLE_MS / 2)
+    game.join('cat', 'cat')
+    game.leave('cat')
+    vi.advanceTimersByTime(HOST_IDLE_MS / 2)
+    expect(game.host?.name).toBe('pig')
+  })
+
+  it('gives a new host the full time', () => {
+    const { game } = gameWith('duck', 'pig', 'cat')
+    vi.advanceTimersByTime(HOST_IDLE_MS / 2)
+    game.leave('duck')
+    vi.advanceTimersByTime(HOST_IDLE_MS - 1)
+    expect(game.host?.name).toBe('pig')
+  })
+
+  it('is only timed between rounds', () => {
+    const { game } = gameWith('duck', 'pig', 'cat')
+    game.start('duck', 'towers')
+    // Someone keeps playing, or the round itself would end for being idle.
+    for (let i = 0; i < 3; i++) {
+      vi.advanceTimersByTime(HOST_IDLE_MS / 2)
+      game.input('pig', 'left')
+    }
+    expect(game.isRunning).toBe(true)
+    expect(game.host?.name).toBe('duck')
+    vi.advanceTimersByTime(HOST_IDLE_MS)
+    expect(game.isRunning).toBe(false)
+    expect(game.host?.name).toBe('duck')
+    vi.advanceTimersByTime(HOST_IDLE_MS)
+    expect(game.host?.name).toBe('pig')
   })
 })
 
@@ -196,7 +259,9 @@ describe('an error in the rules', () => {
     const end = vi.spyOn(ClassicRound.prototype, 'end').mockImplementation(fail)
     act(game)
     expect(over).toHaveBeenCalledExactlyOnceWith({ winner: null, seconds: null })
-    expect(vi.getTimerCount()).toBe(0)
+    expect(game.isRunning).toBe(false)
+    // With two players left, the wait for the host to start again.
+    expect(vi.getTimerCount()).toBe(game.players.length - 1)
     expect(log).toHaveBeenCalledTimes(2)
 
     broken.mockRestore()

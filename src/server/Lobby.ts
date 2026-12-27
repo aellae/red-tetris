@@ -18,7 +18,7 @@ import { isGameMode, isInput, parseJoinRequest } from './validation.ts'
 
 const LEADERBOARD_SIZE = 10
 export const MAX_ROOMS = 100
-/** Well above what a held key sends, which is about 30 per second. */
+/** Well above what held keys send, which is about 50 per second for two at once. */
 export const INPUTS_PER_SECOND = 100
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>
@@ -46,7 +46,7 @@ export class Lobby {
     let game: Game | null = null
     const inputLimit = new RateLimiter(INPUTS_PER_SECOND)
 
-    socket.emit('leaderboard', this.#scores.topOfEachMode(LEADERBOARD_SIZE))
+    this.#sendLeaderboard(socket)
     this.#roomList.show(socket)
 
     socket.on('room:join', (request: unknown, reply: unknown) => {
@@ -70,6 +70,15 @@ export class Lobby {
     })
 
     socket.on('disconnect', () => game?.leave(socket.id))
+  }
+
+  /** Without it the page shows no scores, but the game works. An uncaught error would end every room. */
+  #sendLeaderboard(socket: GameSocket): void {
+    try {
+      socket.emit('leaderboard', this.#scores.topOfEachMode(LEADERBOARD_SIZE))
+    } catch (error) {
+      console.error('Could not read scores', error)
+    }
   }
 
   #join(id: string, request: unknown) {

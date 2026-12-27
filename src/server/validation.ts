@@ -18,7 +18,7 @@ const NAME = new RegExp(`^${NAME_PATTERN}$`, 'u')
  */
 const RESERVED_ROOMS = ['assets']
 
-const isName = (value: unknown): value is string => typeof value === 'string' && NAME.test(value)
+export const isName = (value: unknown): value is string => typeof value === 'string' && NAME.test(value)
 
 export function parseJoinRequest(value: unknown): JoinRequest | null {
   if (typeof value !== 'object' || value === null) return null
