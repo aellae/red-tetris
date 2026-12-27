@@ -1,4 +1,13 @@
-import express, { type Express } from 'express'
+import express, { type ErrorRequestHandler, type Express } from 'express'
+
+/** Express would answer with a stack trace, which shows file paths to visitors. */
+const answerError: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) return next(error)
+  const status: unknown = error?.status
+  if (typeof status === 'number') return void res.sendStatus(status)
+  console.error(error)
+  res.sendStatus(500)
+}
 
 /** Serves the built client. The game itself is played over socket.io. */
 export function createApp(clientDir: string): Express {
@@ -15,6 +24,8 @@ export function createApp(clientDir: string): Express {
   app.get(['/', '/:room/:player'], (_req, res) => {
     res.sendFile('index.html', { root: clientDir })
   })
+
+  app.use(answerError)
 
   return app
 }

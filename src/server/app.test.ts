@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from './app.ts'
 
 let clientDir: string
@@ -39,5 +39,27 @@ describe('createApp', () => {
 
   it.each(['/pond', '/assets/missing.png'])('answers 404 at %s', async (url) => {
     expect((await fetch(baseUrl + url)).status).toBe(404)
+  })
+
+  it('answers a malformed URL without revealing a stack trace', async () => {
+    const response = await fetch(`${baseUrl}/pond/%E0%A4%A`)
+    expect(response.status).toBe(400)
+    expect(await response.text()).toBe('Bad Request')
+  })
+
+  it('hides the details of unexpected errors', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const app = createApp(clientDir)
+    vi.spyOn(app.response, 'sendFile').mockImplementation(() => {
+      throw new Error('secret path')
+    })
+    const broken = createServer(app)
+    await new Promise<void>((resolve) => broken.listen(0, resolve))
+    const response = await fetch(`http://localhost:${(broken.address() as AddressInfo).port}/pond/duck`)
+    broken.close()
+    expect(response.status).toBe(500)
+    expect(await response.text()).toBe('Internal Server Error')
+    expect(log).toHaveBeenCalledOnce()
+    vi.restoreAllMocks()
   })
 })
