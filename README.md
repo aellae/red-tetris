@@ -125,7 +125,7 @@ Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, S
 
 - [x] Project setup: build, tests, lint, Docker
 - [x] Board and piece engine, with tests
-- [ ] `Game`, `Player` and `Piece` classes, and the server loop
+- [x] `Game`, `Player` and `Piece` classes, and the server loop
 - [ ] Rooms: joining by URL, host role, start and restart
 - [ ] Client: board, controls, lobby, game over
 - [ ] Multiplayer: spectrums, penalty rows, winner

@@ -1,0 +1,164 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Game, TICK_MS } from './Game.ts'
+import { PieceSequence } from './PieceSequence.ts'
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+const gameWith = (...names: string[]) => {
+  const game = new Game()
+  const over = vi.fn()
+  game.on('over', over)
+  names.forEach((name) => game.join(name, name))
+  const player = (name: string) => game.players.find((p) => p.name === name)!
+  return { game, over, player }
+}
+
+const onlyO = () => vi.spyOn(PieceSequence.prototype, 'at').mockReturnValue('O')
+
+const hardDrops = (game: Game, id: string, count: number) => {
+  for (let i = 0; i < count; i++) game.input(id, 'hardDrop')
+}
+
+/** Fills two rows with five O pieces. */
+const clearTwoLines = (game: Game, id: string) => {
+  for (const [key, steps] of [['left', 4], ['left', 2], ['left', 0], ['right', 2], ['right', 4]] as const) {
+    for (let i = 0; i < steps; i++) game.input(id, key)
+    game.input(id, 'hardDrop')
+  }
+}
+
+describe('players', () => {
+  it('makes the first player host, then the next one when they leave', () => {
+    const { game } = gameWith('duck', 'pig', 'cat')
+    expect(game.host?.name).toBe('duck')
+    game.leave('duck')
+    expect(game.host?.name).toBe('pig')
+    game.leave('pig')
+    game.leave('cat')
+    expect(game.host).toBeNull()
+  })
+
+  it('refuses a name that is already taken', () => {
+    const { game } = gameWith('duck')
+    expect(() => game.join('other', 'duck')).toThrow('name-taken')
+  })
+
+  it('refuses new players until the round is over', () => {
+    const { game } = gameWith('duck', 'pig')
+    game.start('duck')
+    expect(() => game.join('cat', 'cat')).toThrow('already-running')
+    game.leave('pig')
+    expect(game.join('cat', 'cat').name).toBe('cat')
+  })
+
+  it('ignores unknown players', () => {
+    const { game } = gameWith('duck')
+    const change = vi.fn()
+    game.on('change', change)
+    game.leave('nobody')
+    game.input('nobody', 'left')
+    expect(change).not.toHaveBeenCalled()
+  })
+})
+
+describe('start', () => {
+  it('is only for the host, and only between rounds', () => {
+    const { game } = gameWith('duck', 'pig')
+    expect(() => game.start('pig')).toThrow('not-host')
+    game.start('duck')
+    expect(() => game.start('duck')).toThrow('already-running')
+  })
+
+  it('deals everyone the same pieces at the same positions, at their own pace', () => {
+    const { game, player } = gameWith('duck', 'pig')
+    game.start('duck')
+    const dealt = (name: string) =>
+      Array.from({ length: 5 }, () => {
+        const state = player(name).piece!.state
+        game.input(name, 'hardDrop')
+        return state
+      })
+    expect(dealt('duck')).toEqual(dealt('pig'))
+  })
+
+  it('clears the fields when a new round starts', () => {
+    const { game, player } = gameWith('duck', 'pig')
+    game.start('duck')
+    hardDrops(game, 'duck', 1)
+    game.leave('pig')
+    game.start('duck')
+    expect(player('duck').spectrum).toEqual(Array(10).fill(0))
+  })
+})
+
+describe('a round', () => {
+  it('makes pieces fall at a constant speed', () => {
+    onlyO()
+    const { game, player } = gameWith('duck')
+    game.start('duck')
+    vi.advanceTimersByTime(TICK_MS * 3)
+    expect(player('duck').piece!.state.y).toBe(3)
+  })
+
+  it('sends n - 1 penalty rows to every opponent still playing', () => {
+    onlyO()
+    const { game, player } = gameWith('duck', 'pig', 'cat', 'dog')
+    game.start('duck')
+    hardDrops(game, 'dog', 10)
+    clearTwoLines(game, 'duck')
+    expect(player('duck').spectrum).toEqual(Array(10).fill(0))
+    expect(player('pig').spectrum).toEqual(Array(10).fill(1))
+    expect(player('cat').spectrum).toEqual(Array(10).fill(1))
+    expect(player('dog').spectrum[0]).toBe(0)
+  })
+
+  it('is won by the last player standing', () => {
+    onlyO()
+    const { game, over, player } = gameWith('duck', 'pig', 'cat')
+    game.start('duck')
+    hardDrops(game, 'duck', 10)
+    expect(over).not.toHaveBeenCalled()
+    hardDrops(game, 'cat', 10)
+    expect(over).toHaveBeenCalledExactlyOnceWith(player('pig'))
+    expect(game.isRunning).toBe(false)
+  })
+
+  it('is won by the player left when the others leave', () => {
+    const { game, over, player } = gameWith('duck', 'pig')
+    game.start('duck')
+    game.leave('duck')
+    expect(over).toHaveBeenCalledExactlyOnceWith(player('pig'))
+  })
+
+  it('is a draw when the last players go out on the same tick', () => {
+    onlyO()
+    const { game, over } = gameWith('duck', 'pig')
+    game.start('duck')
+    hardDrops(game, 'duck', 9)
+    hardDrops(game, 'pig', 9)
+    vi.advanceTimersByTime(TICK_MS)
+    expect(over).toHaveBeenCalledExactlyOnceWith(null)
+  })
+
+  it('goes on alone in solo until the player is out', () => {
+    onlyO()
+    const { game, over } = gameWith('duck')
+    game.start('duck')
+    hardDrops(game, 'duck', 9)
+    expect(game.isRunning).toBe(true)
+    hardDrops(game, 'duck', 1)
+    expect(over).toHaveBeenCalledExactlyOnceWith(null)
+  })
+
+  it('stops its timer once everyone has left', () => {
+    const { game } = gameWith('duck')
+    game.start('duck')
+    game.leave('duck')
+    expect(game.isRunning).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
