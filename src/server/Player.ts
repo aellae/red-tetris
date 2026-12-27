@@ -7,6 +7,7 @@ import {
 } from '../shared/board.ts'
 import type { PieceKind } from '../shared/pieces.ts'
 import type { Input } from '../shared/protocol.ts'
+import { dropScore, lineScore } from '../shared/score.ts'
 import { Piece } from './Piece.ts'
 import type { PieceSequence } from './PieceSequence.ts'
 
@@ -17,6 +18,7 @@ export class Player {
   #board: Board = createBoard()
   #piece: Piece | null = null
   #sequence: PieceSequence | null = null
+  #score = 0
 
   constructor(id: string, name: string) {
     this.id = id
@@ -40,6 +42,11 @@ export class Player {
     return this.#piece && this.#sequence ? this.#sequence.at(this.#piece.id + 1) : null
   }
 
+  /** Points in the current or last round. They do not decide who wins. */
+  get score(): number {
+    return this.#score
+  }
+
   get spectrum(): readonly number[] {
     return spectrum(this.#board)
   }
@@ -47,6 +54,7 @@ export class Player {
   start(sequence: PieceSequence): void {
     this.#board = createBoard()
     this.#sequence = sequence
+    this.#score = 0
     this.#spawn(0)
   }
 
@@ -59,10 +67,10 @@ export class Player {
         this.#piece?.move(input, this.#board)
         return 0
       case 'softDrop':
-        this.#piece?.move('down', this.#board)
+        this.#drop('softDrop')
         return 0
       case 'hardDrop':
-        this.#piece?.move('drop', this.#board)
+        this.#drop('hardDrop')
         return this.#lock()
     }
   }
@@ -81,10 +89,18 @@ export class Player {
     this.#piece?.liftClearOf(this.#board)
   }
 
+  #drop(input: 'softDrop' | 'hardDrop'): void {
+    if (!this.#piece) return
+    const from = this.#piece.state.y
+    this.#piece.move(input === 'softDrop' ? 'down' : 'drop', this.#board)
+    this.#score += dropScore(input, this.#piece.state.y - from)
+  }
+
   #lock(): number {
     if (!this.#piece) return 0
     const { board, cleared } = clearLines(this.#piece.lockInto(this.#board))
     this.#board = board
+    this.#score += lineScore(cleared)
     this.#spawn(this.#piece.id + 1)
     return cleared
   }

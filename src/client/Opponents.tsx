@@ -18,7 +18,7 @@ const Spectrum = ({ name, heights }: { name: string; heights: readonly number[] 
   </div>
 )
 
-/** Each opponent's name and spectrum. */
+/** Each opponent's name, spectrum and score. */
 export const Opponents = () => {
   const opponents = useAppSelector((state) => state.opponents)
   const room = useAppSelector((state) => state.room.room)
@@ -29,13 +29,14 @@ export const Opponents = () => {
 
   return (
     <ul className={styles.opponents} aria-label="Opponents">
-      {opponents.map(({ name, spectrum }) => (
+      {opponents.map(({ name, spectrum, score }) => (
         <li key={name} className={isOut(name) ? styles.out : undefined}>
           <Spectrum name={name} heights={spectrum} />
           <p className={styles.name}>
             {name}
             {isOut(name) && ' (out)'}
           </p>
+          <p className={styles.score}>{score} points</p>
         </li>
       ))}
     </ul>

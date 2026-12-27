@@ -65,6 +65,16 @@ Then open `http://localhost:3000/<room>/<player_name>`, for example <http://loca
 - You see each opponent's name and spectrum, which is the height of each of their columns, updated live.
 - With several players, the game ends when one remains. A solo game ends when a new piece no longer fits.
 
+### Scoring (bonus)
+
+| Action | Points |
+| --- | --- |
+| Clear 1, 2, 3 or 4 lines at once | 100, 300, 500 or 800 |
+| Soft drop | 1 per row |
+| Hard drop | 2 per row |
+
+The score does not decide the winner: that is still the last player standing.
+
 ## Architecture
 
 ```
@@ -103,8 +113,8 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 | Client → server | `game:start` | Nothing. Host only, also used to restart |
 | Client → server | `game:input` | `left`, `right`, `rotate`, `softDrop` or `hardDrop` |
 | Server → client | `room:state` | Players, host, and whether a game is running |
-| Server → client | `game:state` | The player's own board, current piece and next piece |
-| Server → client | `game:spectrums` | Name and column heights of each opponent |
+| Server → client | `game:state` | The player's own board, current piece, next piece and score |
+| Server → client | `game:spectrums` | Name, column heights and score of each opponent |
 | Server → client | `game:over` | Winner, if there is one |
 
 The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The server checks everything a client sends and ignores or refuses what is invalid. State is only sent to a player when it differs from what they were last sent.
@@ -139,7 +149,7 @@ Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, S
 
 Started only when the mandatory part is complete and working.
 
-- [ ] **Scoring:** points for lines cleared and drops
+- [x] **Scoring:** points for lines cleared and drops
 - [ ] **Leaderboard:** scores saved in SQLite
 - [ ] **Game modes:** invisible pieces and increased gravity, chosen by the host
 - [ ] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams

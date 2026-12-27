@@ -36,13 +36,14 @@ export class GameBroadcaster {
       host: host?.name ?? null,
       isRunning,
     }
-    const spectrums = players.map(({ name, spectrum }) => ({ name, spectrum }))
+    const spectrums = players.map(({ name, spectrum, score }) => ({ name, spectrum, score }))
 
     players.forEach((player) => {
       const own: GameState = {
         board: player.board,
         piece: player.piece?.state ?? null,
         nextKind: player.nextKind,
+        score: player.score,
       }
       const opponents: OpponentSpectrum[] = spectrums.filter(({ name }) => name !== player.name)
       const to = this.#io.to(player.id)

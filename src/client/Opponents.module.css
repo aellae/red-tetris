@@ -35,6 +35,12 @@
   text-align: center;
 }
 
+.score {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .out {
   opacity: 0.5;
 }

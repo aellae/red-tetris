@@ -67,6 +67,7 @@ Our interpretation, where the subject is silent:
 
 ## Bonus notes
 
+- Scoring never decides the winner. The points are in `src/shared/score.ts` and in the README.
 - Leaderboard: prefer Node's built-in `node:sqlite`. Deliver scores over socket.io, not a new HTTP route.
 - flyd: limited to the client's keyboard and socket streams, which feed Redux. Redux stays the only state store.
 - Towers mode: the physics engine runs on the server, wrapped in a class, since it is stateful. The client positions pieces with CSS transforms. Rapier 2D is the leading candidate; confirm with the user first.

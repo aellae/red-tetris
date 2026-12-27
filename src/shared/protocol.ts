@@ -18,8 +18,13 @@ export type GameState = Readonly<{
   board: Board
   piece: FallingPiece | null
   nextKind: PieceKind | null
+  score: number
 }>
-export type OpponentSpectrum = Readonly<{ name: string; spectrum: readonly number[] }>
+export type OpponentSpectrum = Readonly<{
+  name: string
+  spectrum: readonly number[]
+  score: number
+}>
 export type GameResult = Readonly<{ winner: string | null }>
 
 export type ClientToServerEvents = {

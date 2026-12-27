@@ -102,4 +102,33 @@ describe('Player', () => {
     expect(player.spectrum).toEqual(Array(10).fill(3))
     expect(player.piece!.state.y).toBe(15)
   })
+
+  it('scores drops and cleared lines, but not gravity', () => {
+    const player = playing(only('O'))
+    player.tick()
+    expect(player.score).toBe(0)
+    player.apply('softDrop')
+    expect(player.score).toBe(1)
+    // 16 rows are left of the 18 an O can fall.
+    dropO(player, 0)
+    expect(player.score).toBe(1 + 32)
+    for (const column of [2, 4, 6, 8]) dropO(player, column)
+    expect(player.score).toBe(1 + 32 + 4 * 36 + 300)
+  })
+
+  it('gets nothing for a soft drop that cannot move', () => {
+    const player = playing(only('O'))
+    for (let i = 0; i < 18; i++) player.tick()
+    player.apply('softDrop')
+    expect(player.score).toBe(0)
+  })
+
+  it('keeps the score after going out, and resets it for a new round', () => {
+    const player = playing(only('O'))
+    for (let i = 0; i < 10; i++) dropO(player, 4)
+    expect(player.isPlaying).toBe(false)
+    expect(player.score).toBe(2 * (18 + 16 + 14 + 12 + 10 + 8 + 6 + 4 + 2))
+    player.start(only('O'))
+    expect(player.score).toBe(0)
+  })
 })

@@ -64,6 +64,7 @@ const gameState = (state: Partial<GameState> = {}): GameState => ({
   board: createBoard(),
   piece: spawnPiece('T', BOARD_WIDTH),
   nextKind: 'I',
+  score: 0,
   ...state,
 })
 
@@ -174,6 +175,12 @@ describe('playing', () => {
     expect(animals('Next piece')).toEqual(['I'])
   })
 
+  it("shows the player's score", () => {
+    const { receive } = renderPlaying()
+    receive('game:state', gameState({ score: 1234 }))
+    expect(screen.getByLabelText('Score')).toHaveTextContent('1234')
+  })
+
   it.each([
     ['ArrowLeft', 'left'],
     ['ArrowRight', 'right'],
@@ -217,18 +224,19 @@ describe('opponents', () => {
 
   it('shows each name and spectrum, and follows updates', () => {
     const { receive } = renderJoined('/pond/duck', playing)
-    receive('game:spectrums', [{ name: 'pig', spectrum: flat }])
-    receive('game:spectrums', [{ name: 'pig', spectrum: [20, 5, ...flat.slice(2)] }])
+    receive('game:spectrums', [{ name: 'pig', spectrum: flat, score: 0 }])
+    receive('game:spectrums', [{ name: 'pig', spectrum: [20, 5, ...flat.slice(2)], score: 340 }])
     const spectrum = screen.getByRole('img', { name: /^pig: column heights 20, 5, 0/ })
     const heights = [...spectrum.children].map((column) => (column as HTMLElement).style.height)
     expect(heights.slice(0, 3)).toEqual(['100%', '25%', '0%'])
+    expect(screen.getByText('340 points')).toBeInTheDocument()
   })
 
   it('marks opponents who are out, until the round ends', () => {
     const { receive } = renderJoined('/pond/duck')
     receive('game:spectrums', [
-      { name: 'pig', spectrum: flat },
-      { name: 'cat', spectrum: flat },
+      { name: 'pig', spectrum: flat, score: 0 },
+      { name: 'cat', spectrum: flat, score: 0 },
     ])
     const players = [
       { name: 'duck', isPlaying: true },
