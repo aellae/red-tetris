@@ -3,12 +3,15 @@ import { type Socket, io as connect } from 'socket.io-client'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type {
   ClientToServerEvents,
+  GameMode,
   GameState,
   JoinReply,
   OpponentSpectrum,
+  OpponentTower,
   RoomState,
   ScoreEntry,
   ServerToClientEvents,
+  TowerState,
 } from '../shared/protocol.ts'
 import type { Lobby } from './Lobby.ts'
 import type { ScoreStore } from './ScoreStore.ts'
@@ -41,6 +44,8 @@ const newClient = () => {
     game?: GameState
     spectrums?: readonly OpponentSpectrum[]
     winner?: string | null
+    tower?: TowerState | null
+    opponentTowers?: readonly OpponentTower[]
     leaderboard?: readonly ScoreEntry[]
     gameStates: number
   } = { gameStates: 0 }
@@ -51,6 +56,8 @@ const newClient = () => {
   })
   socket.on('game:spectrums', (spectrums) => (seen.spectrums = spectrums))
   socket.on('game:over', ({ winner }) => (seen.winner = winner))
+  socket.on('tower:state', (state) => (seen.tower = state))
+  socket.on('tower:opponents', (towers) => (seen.opponentTowers = towers))
   socket.on('leaderboard', (entries) => (seen.leaderboard = entries))
   // Lets tests send what the types forbid, as a hostile client would.
   const sendRaw = (event: string, ...args: unknown[]) =>
@@ -64,6 +71,12 @@ const joined = async (room: string, player: string) => {
   const client = newClient()
   expect(await client.join({ room, player })).toEqual({ ok: true })
   return client
+}
+
+/** Different sockets race each other, so nobody plays before everyone knows the round is on. */
+const start = async (mode: GameMode, ...clients: ReturnType<typeof newClient>[]) => {
+  clients[0]!.socket.emit('game:start', mode)
+  await vi.waitFor(() => clients.forEach(({ seen }) => expect(seen.room?.isRunning).toBe(true)))
 }
 
 it('rejects when the port is already in use', async () => {
@@ -169,7 +182,7 @@ describe('playing', () => {
   it('announces the winner, then lets the host start again', async () => {
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start', 'classic')
+    await start('classic', duck, pig)
     // No round survives 60 pieces dropped down the middle.
     for (let i = 0; i < 60; i++) pig.socket.emit('game:input', 'hardDrop')
     await vi.waitFor(() => expect(duck.seen.winner).toBe('duck'))
@@ -209,7 +222,7 @@ describe('leaderboard', () => {
     const visitor = newClient()
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start', 'classic')
+    await start('classic', duck, pig)
     duck.socket.emit('game:input', 'softDrop')
     await vi.waitFor(() => expect(duck.seen.game?.score).toBe(1))
     dropMany(pig)
@@ -223,7 +236,7 @@ describe('leaderboard', () => {
   it('leaves out players who left, and scores of zero', async () => {
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start', 'classic')
+    await start('classic', duck, pig)
     pig.socket.emit('game:input', 'hardDrop')
     await vi.waitFor(() => expect(pig.seen.game?.score).toBeGreaterThan(0))
     pig.socket.close()
@@ -269,7 +282,7 @@ describe('modes', () => {
   it('never sends landed pieces in invisible mode until the player is out', async () => {
     const duck = await joined('pond', 'duck')
     const pig = await joined('pond', 'pig')
-    duck.socket.emit('game:start', 'invisible')
+    await start('invisible', duck, pig)
     duck.socket.emit('game:input', 'hardDrop')
     pig.socket.emit('game:input', 'hardDrop')
     await vi.waitFor(() => expect(pig.seen.game?.score).toBeGreaterThan(0))
@@ -293,5 +306,25 @@ describe('modes', () => {
     await vi.waitFor(() => expect(duck.seen.winner).toBeNull())
     expect(duck.seen.game!.score).toBeGreaterThan(0)
     expect(scores.top(10)).toEqual([])
+  })
+
+  it('sends towers instead of fields in towers mode, and only the height of opponents', async () => {
+    const duck = await joined('pond', 'duck')
+    const pig = await joined('pond', 'pig')
+    await start('towers', duck, pig)
+    for (let i = 0; i < 8; i++) pig.socket.emit('game:input', 'right')
+    pig.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(duck.seen.opponentTowers?.[0]?.height).toBeGreaterThan(0))
+    expect(duck.seen.opponentTowers).toEqual([
+      { name: 'pig', height: expect.any(Number), isHolding: false },
+    ])
+    expect(pig.seen.tower!.pieces.length).toBeGreaterThan(1)
+    expect(duck.seen.tower!.pieces).toHaveLength(1)
+    expect(duck.seen.room?.players.every(({ isPlaying }) => isPlaying)).toBe(true)
+
+    pig.socket.close()
+    await vi.waitFor(() => expect(duck.seen.winner).toBe('duck'))
+    const cow = await joined('pond', 'cow')
+    await vi.waitFor(() => expect(cow.seen.tower).toBeNull())
   })
 })

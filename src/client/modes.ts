@@ -4,4 +4,5 @@ export const MODE_TEXTS: Readonly<Record<GameMode, { name: string; description: 
   classic: { name: 'Classic', description: 'Counts for the best scores' },
   invisible: { name: 'Invisible', description: 'Pieces vanish once they land' },
   gravity: { name: 'Heavy gravity', description: 'Pieces fall three times faster' },
+  towers: { name: 'Towers', description: 'Stack up to the line and hold it for 3 seconds' },
 }

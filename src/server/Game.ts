@@ -1,13 +1,15 @@
 import { EventEmitter } from 'node:events'
-import { penaltyFor } from '../shared/board.ts'
 import type { GameMode, Input } from '../shared/protocol.ts'
+import { ClassicRound } from './ClassicRound.ts'
 import { GameError } from './GameError.ts'
 import { GameLoop } from './GameLoop.ts'
 import { PieceSequence } from './PieceSequence.ts'
 import { Player } from './Player.ts'
+import type { Round, RoundResult } from './Round.ts'
+import { TowersRound } from './TowersRound.ts'
 
 /** Time a piece takes to fall one row. It never changes during a round. */
-export const TICK_MS: Readonly<Record<GameMode, number>> = {
+export const TICK_MS: Readonly<Record<Exclude<GameMode, 'towers'>, number>> = {
   classic: 500,
   invisible: 500,
   gravity: 160,
@@ -16,8 +18,8 @@ export const TICK_MS: Readonly<Record<GameMode, number>> = {
 type GameEvents = {
   /** The player list or a field changed. */
   change: []
-  /** The round ended. There is no winner after a solo game or a draw. */
-  over: [winner: Player | null]
+  /** The round ended. */
+  over: [result: RoundResult]
 }
 
 /** A room: its players, and the round they are playing. */
@@ -26,7 +28,7 @@ export class Game extends EventEmitter<GameEvents> {
   readonly #loop = new GameLoop()
   /** In joining order. */
   #players: readonly Player[] = []
-  #isSolo = false
+  #round: Round | null = null
   #mode: GameMode = 'classic'
 
   constructor(random: () => number = Math.random) {
@@ -52,6 +54,15 @@ export class Game extends EventEmitter<GameEvents> {
     return this.#mode
   }
 
+  /** The current round, or the last one. */
+  get round(): Round | null {
+    return this.#round
+  }
+
+  isPlaying(player: Player): boolean {
+    return this.#round?.isPlaying(player) ?? false
+  }
+
   join(id: string, name: string): Player {
     if (this.isRunning) throw new GameError('already-running')
     if (this.#players.some((player) => player.name === name)) throw new GameError('name-taken')
@@ -62,8 +73,10 @@ export class Game extends EventEmitter<GameEvents> {
   }
 
   leave(id: string): void {
-    if (!this.#find(id)) return
-    this.#players = this.#players.filter((player) => player.id !== id)
+    const leaving = this.#find(id)
+    if (!leaving) return
+    this.#players = this.#players.filter((player) => player !== leaving)
+    if (this.isRunning) this.#round?.leave(leaving)
     this.#afterChange()
   }
 
@@ -74,45 +87,35 @@ export class Game extends EventEmitter<GameEvents> {
   start(requestedBy: string, mode: GameMode = 'classic'): boolean {
     if (this.host?.id !== requestedBy || this.isRunning) return false
     const sequence = new PieceSequence(this.#random)
-    this.#players.forEach((player) => player.start(sequence))
-    this.#isSolo = this.#players.length === 1
+    const round =
+      mode === 'towers'
+        ? new TowersRound(this.#players, sequence)
+        : new ClassicRound(this.#players, sequence, TICK_MS[mode])
+    this.#round = round
     this.#mode = mode
-    this.#loop.start(TICK_MS[mode], () => this.#tick())
+    this.#loop.start(round.tickMs, () => {
+      round.tick()
+      this.#afterChange()
+    })
     this.emit('change')
     return true
   }
 
   input(id: string, input: Input): void {
     const player = this.#find(id)
-    if (!this.isRunning || !player?.isPlaying) return
-    this.#sendPenalties(player, player.apply(input))
+    if (!this.isRunning || !player || !this.isPlaying(player)) return
+    this.#round?.input(player, input)
     this.#afterChange()
-  }
-
-  /**
-   * Everyone moves before any penalty is sent or the result is decided. So joining order gives
-   * no advantage, and the last players going out on the same tick is a draw.
-   */
-  #tick(): void {
-    const results = this.#players.map((player) => ({ player, cleared: player.tick() }))
-    results.forEach(({ player, cleared }) => this.#sendPenalties(player, cleared))
-    this.#afterChange()
-  }
-
-  #sendPenalties(from: Player, cleared: number): void {
-    const rows = penaltyFor(cleared)
-    if (rows === 0) return
-    this.#players
-      .filter((player) => player !== from && player.isPlaying)
-      .forEach((player) => player.receivePenalty(rows))
   }
 
   #afterChange(): void {
-    const remaining = this.#players.filter((player) => player.isPlaying)
-    const isOver = this.isRunning && remaining.length <= (this.#isSolo ? 0 : 1)
-    if (isOver) this.#loop.stop()
+    const result = this.isRunning ? (this.#round?.result ?? null) : null
+    if (result) {
+      this.#loop.stop()
+      this.#round?.end()
+    }
     this.emit('change')
-    if (isOver) this.emit('over', remaining[0] ?? null)
+    if (result) this.emit('over', result)
   }
 
   #find(id: string): Player | undefined {

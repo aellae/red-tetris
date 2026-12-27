@@ -137,7 +137,7 @@ describe('a round', () => {
     hardDrops(game, 'duck', 10)
     expect(over).not.toHaveBeenCalled()
     hardDrops(game, 'cat', 10)
-    expect(over).toHaveBeenCalledExactlyOnceWith(player('pig'))
+    expect(over).toHaveBeenCalledExactlyOnceWith({ winner: player('pig'), seconds: null })
     expect(game.isRunning).toBe(false)
   })
 
@@ -145,7 +145,7 @@ describe('a round', () => {
     const { game, over, player } = gameWith('duck', 'pig')
     game.start('duck')
     game.leave('duck')
-    expect(over).toHaveBeenCalledExactlyOnceWith(player('pig'))
+    expect(over).toHaveBeenCalledExactlyOnceWith({ winner: player('pig'), seconds: null })
   })
 
   it('is a draw when the last players go out on the same tick', () => {
@@ -155,7 +155,7 @@ describe('a round', () => {
     hardDrops(game, 'duck', 9)
     hardDrops(game, 'pig', 9)
     vi.advanceTimersByTime(TICK_MS.classic)
-    expect(over).toHaveBeenCalledExactlyOnceWith(null)
+    expect(over).toHaveBeenCalledExactlyOnceWith({ winner: null, seconds: null })
   })
 
   it('goes on alone in solo until the player is out', () => {
@@ -165,7 +165,7 @@ describe('a round', () => {
     hardDrops(game, 'duck', 9)
     expect(game.isRunning).toBe(true)
     hardDrops(game, 'duck', 1)
-    expect(over).toHaveBeenCalledExactlyOnceWith(null)
+    expect(over).toHaveBeenCalledExactlyOnceWith({ winner: null, seconds: null })
   })
 
   it('stops its timer once everyone has left', () => {

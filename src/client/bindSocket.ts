@@ -8,6 +8,7 @@ import { spectrumsUpdated } from './opponentsSlice.ts'
 import { connectionLost, gameOver, roomUpdated } from './roomSlice.ts'
 import type { AppStore, AppThunk, GameSocket } from './store.ts'
 import { type MessageName, type Payload, messages } from './streams.ts'
+import { opponentTowersUpdated, towerUpdated } from './towerSlice.ts'
 
 type AppAction = UnknownAction | AppThunk
 
@@ -29,6 +30,8 @@ export const bindSocket = (socket: GameSocket, store: AppStore) => {
     actionsFor('game:state', gameUpdated),
     actionsFor('game:spectrums', spectrumsUpdated),
     actionsFor('leaderboard', leaderboardUpdated),
+    actionsFor('tower:state', towerUpdated),
+    actionsFor('tower:opponents', opponentTowersUpdated),
     actionsFor('game:over', gameOver),
   ])
   flyd.on((action) => {

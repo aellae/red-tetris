@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { BOARD_WIDTH, createBoard } from '../shared/board.ts'
 import { spawnPiece } from '../shared/pieces.ts'
-import type { GameState, JoinReply, RoomState } from '../shared/protocol.ts'
+import type { GameState, JoinReply, RoomState, TowerState } from '../shared/protocol.ts'
 import { App } from './App.tsx'
 import { bindSocket } from './bindSocket.ts'
 import { type GameSocket, createStore } from './store.ts'
@@ -176,7 +176,7 @@ describe('lobby', () => {
   it('shows the result until the next round starts', () => {
     const { receive } = renderJoined('/pond/duck', { isRunning: true })
     receive('room:state', roomState())
-    receive('game:over', { winner: 'pig' })
+    receive('game:over', { winner: 'pig', seconds: null })
     expect(screen.getByText('pig wins!')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument()
 
@@ -194,7 +194,7 @@ describe('lobby', () => {
 
   it('has no winner to announce after a solo game or a draw', () => {
     const { receive } = renderJoined('/pond/duck')
-    receive('game:over', { winner: null })
+    receive('game:over', { winner: null, seconds: null })
     expect(screen.getByText('Game over')).toBeInTheDocument()
   })
 })
@@ -292,5 +292,66 @@ describe('opponents', () => {
     const { receive } = renderJoined('/pond/duck')
     receive('game:spectrums', [])
     expect(screen.queryByRole('list', { name: 'Opponents' })).not.toBeInTheDocument()
+  })
+})
+
+describe('towers mode', () => {
+  const tower: TowerState = {
+    pieces: [
+      { id: 0, kind: 'O', x: 4, y: 16.02, rotation: 0.1 },
+      { id: 1, kind: 'S', x: 3, y: 2, rotation: 1 },
+    ],
+    nextKind: 'Z',
+    height: 7.5,
+    holdMs: 0,
+  }
+
+  const renderTowers = () => {
+    const app = renderJoined('/pond/duck', { ...playing, mode: 'towers' })
+    app.receive('tower:state', tower)
+    app.socket.emit.mockClear()
+    return app
+  }
+
+  it('draws the tower with its height, and sends key presses', () => {
+    const { socket } = renderTowers()
+    expect(animals('Your tower')).toEqual(['O', 'S'])
+    expect(animals('Next piece')).toEqual(['Z'])
+    expect(screen.getByLabelText('Height')).toHaveTextContent('7.5 / 12')
+    expect(screen.queryByRole('img', { name: 'Your board' })).not.toBeInTheDocument()
+    fireEvent.keyDown(window, { code: 'ArrowUp' })
+    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('game:input', 'rotate')
+  })
+
+  it('counts down while the tower is above the line', () => {
+    const { receive } = renderTowers()
+    expect(screen.queryByText(/Hold on/)).not.toBeInTheDocument()
+    receive('tower:state', { ...tower, holdMs: 1200 })
+    expect(screen.getByText('Hold on! 1.8 s')).toBeInTheDocument()
+  })
+
+  it("shows opponents' heights", () => {
+    const { receive } = renderTowers()
+    receive('tower:opponents', [
+      { name: 'pig', height: 6, isHolding: false },
+      { name: 'cat', height: 12.4, isHolding: true },
+    ])
+    const meter = screen.getByRole('img', { name: 'pig: height 6 of 12' })
+    expect((meter.firstElementChild as HTMLElement).style.height).toBe('50%')
+    expect(screen.getByText('Holding!')).toBeInTheDocument()
+  })
+
+  it("shows the winner's time", () => {
+    const { receive } = renderTowers()
+    receive('room:state', roomState({ mode: 'towers' }))
+    receive('game:over', { winner: 'duck', seconds: 42.35 })
+    expect(screen.getByText('duck wins!')).toBeInTheDocument()
+    expect(screen.getByText(/^Time: 42\.\d s$/)).toBeInTheDocument()
+  })
+
+  it('shows an empty platform to a player who was not in the last round', () => {
+    const { receive } = renderJoined('/pond/duck', { mode: 'towers' })
+    receive('tower:state', null)
+    expect(animals('Your tower')).toEqual([])
   })
 })

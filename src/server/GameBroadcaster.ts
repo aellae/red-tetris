@@ -9,6 +9,7 @@ import type {
 } from '../shared/protocol.ts'
 import type { Game } from './Game.ts'
 import type { Player } from './Player.ts'
+import { TowersRound } from './TowersRound.ts'
 
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents>
 
@@ -23,9 +24,9 @@ export class GameBroadcaster {
     this.#io = io
     this.#game = game
     game.on('change', () => this.#sendChanges())
-    game.on('over', (winner) => {
+    game.on('over', ({ winner, seconds }) => {
       game.players.forEach(({ id }) => {
-        io.to(id).emit('game:over', { winner: winner?.name ?? null })
+        io.to(id).emit('game:over', { winner: winner?.name ?? null, seconds })
       })
     })
   }
@@ -33,11 +34,41 @@ export class GameBroadcaster {
   #sendChanges(): void {
     const { players, host, isRunning, mode } = this.#game
     const room: RoomState = {
-      players: players.map(({ name, isPlaying }) => ({ name, isPlaying })),
+      players: players.map((player) => ({
+        name: player.name,
+        isPlaying: this.#game.isPlaying(player),
+      })),
       host: host?.name ?? null,
       isRunning,
       mode,
     }
+    players.forEach((player) => this.#send(player, 'room:state', room))
+
+    if (this.#game.round instanceof TowersRound) this.#sendTowers(this.#game.round)
+    else this.#sendFields()
+  }
+
+  #sendTowers(round: TowersRound): void {
+    const { players } = this.#game
+    const towers = players.flatMap((player) => {
+      const state = round.towerOf(player)?.state
+      return state ? [{ player, state }] : []
+    })
+    players.forEach((player) => {
+      const opponents = towers
+        .filter((tower) => tower.player !== player)
+        .map(({ player: { name }, state }) => ({
+          name,
+          height: state.height,
+          isHolding: state.holdMs > 0,
+        }))
+      this.#send(player, 'tower:state', round.towerOf(player)?.state ?? null)
+      this.#send(player, 'tower:opponents', opponents)
+    })
+  }
+
+  #sendFields(): void {
+    const { players } = this.#game
     const spectrums = players.map(({ name, spectrum, score }) => ({ name, spectrum, score }))
 
     players.forEach((player) => {
@@ -48,10 +79,8 @@ export class GameBroadcaster {
         score: player.score,
       }
       const opponents: OpponentSpectrum[] = spectrums.filter(({ name }) => name !== player.name)
-      const to = this.#io.to(player.id)
-      if (this.#isNew(player, 'room:state', room)) to.emit('room:state', room)
-      if (this.#isNew(player, 'game:state', own)) to.emit('game:state', own)
-      if (this.#isNew(player, 'game:spectrums', opponents)) to.emit('game:spectrums', opponents)
+      this.#send(player, 'game:state', own)
+      this.#send(player, 'game:spectrums', opponents)
     })
   }
 
@@ -61,11 +90,16 @@ export class GameBroadcaster {
     return mode === 'invisible' && isRunning && isPlaying ? hideBlocks(board) : board
   }
 
-  #isNew(player: Player, event: keyof ServerToClientEvents, payload: unknown): boolean {
+  /** Sends nothing if the player already has exactly this. */
+  #send<Event extends keyof ServerToClientEvents>(
+    player: Player,
+    event: Event,
+    ...payload: Parameters<ServerToClientEvents[Event]>
+  ): void {
     const sent = this.#lastSent.get(player) ?? new Map<string, string>()
     const json = JSON.stringify(payload)
-    if (sent.get(event) === json) return false
+    if (sent.get(event) === json) return
     this.#lastSent.set(player, sent.set(event, json))
-    return true
+    this.#io.to(player.id).emit(event, ...payload)
   }
 }

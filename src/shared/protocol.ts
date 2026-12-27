@@ -4,7 +4,7 @@ import type { FallingPiece, PieceKind } from './pieces.ts'
 export const INPUTS = ['left', 'right', 'rotate', 'softDrop', 'hardDrop'] as const
 export type Input = (typeof INPUTS)[number]
 
-export const GAME_MODES = ['classic', 'invisible', 'gravity'] as const
+export const GAME_MODES = ['classic', 'invisible', 'gravity', 'towers'] as const
 export type GameMode = (typeof GAME_MODES)[number]
 
 export type JoinRequest = Readonly<{ room: string; player: string }>
@@ -31,7 +31,29 @@ export type OpponentSpectrum = Readonly<{
   score: number
 }>
 export type ScoreEntry = Readonly<{ name: string; score: number }>
-export type GameResult = Readonly<{ winner: string | null }>
+export type GameResult = Readonly<{
+  winner: string | null
+  /** The winner's time, in modes that are a race. */
+  seconds: number | null
+}>
+
+/** Places are in squares and can be fractions. `rotation` counts quarter turns. */
+export type TowerPiece = Readonly<{
+  id: number
+  kind: PieceKind
+  x: number
+  y: number
+  rotation: number
+}>
+export type TowerState = Readonly<{
+  /** The last one is the piece the player steers. */
+  pieces: readonly TowerPiece[]
+  nextKind: PieceKind
+  height: number
+  /** How long the tower has been above the line. */
+  holdMs: number
+}>
+export type OpponentTower = Readonly<{ name: string; height: number; isHolding: boolean }>
 
 export type ClientToServerEvents = {
   'room:join': (request: JoinRequest, reply: (result: JoinReply) => void) => void
@@ -43,6 +65,9 @@ export type ServerToClientEvents = {
   'room:state': (state: RoomState) => void
   'game:state': (state: GameState) => void
   'game:spectrums': (spectrums: readonly OpponentSpectrum[]) => void
+  /** Null for a player who was not in the last round. */
+  'tower:state': (state: TowerState | null) => void
+  'tower:opponents': (towers: readonly OpponentTower[]) => void
   'game:over': (result: GameResult) => void
   /** Sent on connecting, and to everyone when a new score is saved. */
   leaderboard: (entries: readonly ScoreEntry[]) => void

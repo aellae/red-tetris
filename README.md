@@ -4,7 +4,7 @@ An online multiplayer Tetris written entirely in TypeScript, with pastel animal 
 
 This is a 42 school project, based on version 5.4 of the subject.
 
-> **Status:** the game is fully playable, alone or with others. The bonuses are next. See the [roadmap](#roadmap).
+> **Status:** the game is fully playable, alone or with others. All the planned bonuses are done. See the [roadmap](#roadmap).
 
 ## Getting started
 
@@ -84,6 +84,15 @@ The host picks a mode before each round.
 | Classic | Nothing |
 | Invisible | Pieces vanish once they land. Penalty rows stay visible, and the whole field is shown when you are out or the round ends |
 | Heavy gravity | Pieces fall about three times faster |
+| Towers | Different rules, see below |
+
+In towers mode, inspired by Tricky Towers, pieces have real physics: they land on a narrow platform and can tilt, slide or fall off.
+
+- The first tower to stay above the dashed line for 3 seconds wins, and its time is shown. Two towers finishing at the same moment is a draw.
+- Pieces that fall off are lost, but nobody is eliminated. If all opponents leave, the player who stays wins.
+- Pieces enter from the left and the right in turn, and miss the platform unless you steer them.
+- Pieces move sideways by half squares. There are no lines, penalties or scores.
+- You see each opponent's name and height instead of a spectrum.
 
 ### Leaderboard (bonus)
 
@@ -94,9 +103,9 @@ The 10 best scores of all rooms are shown on the home page and between rounds. T
 ```
  Browser (React + Redux)                     Node.js server
 ┌────────────────────────┐   inputs     ┌─────────────────────────┐
-│ keyboard → socket.io   │ ───────────► │ Game ─ Player ─ Piece   │
-│                        │              │   │                     │
-│ components ← store     │ ◄─────────── │   └► pure board engine  │
+│ keyboard → socket.io   │ ───────────► │ Game ─ Round ─ Player   │
+│                        │              │          │              │
+│ components ← store     │ ◄─────────── │ pure board engine       │
 └────────────────────────┘  game state  └─────────────────────────┘
 ```
 
@@ -114,7 +123,7 @@ The 10 best scores of all rooms are shown on the home page and between rounds. T
 | --- | --- |
 | Language | TypeScript |
 | Client | React, Redux Toolkit, React Router, flyd, CSS Modules |
-| Server | Node.js, Express, socket.io |
+| Server | Node.js, Express, socket.io, Rapier 2D (towers mode physics) |
 | Build and tests | Vite, Vitest, React Testing Library |
 
 ### Streams (bonus)
@@ -133,12 +142,14 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 | Direction | Event | Payload |
 | --- | --- | --- |
 | Client → server | `room:join` | Room and player name. The reply is success or a reason for refusal |
-| Client → server | `game:start` | Game mode: `classic`, `invisible` or `gravity`. Host only, also used to restart |
+| Client → server | `game:start` | Game mode: `classic`, `invisible`, `gravity` or `towers`. Host only, also used to restart |
 | Client → server | `game:input` | `left`, `right`, `rotate`, `softDrop` or `hardDrop` |
 | Server → client | `room:state` | Players, host, game mode, and whether a game is running |
 | Server → client | `game:state` | The player's own board, current piece, next piece and score |
 | Server → client | `game:spectrums` | Name, column heights and score of each opponent |
-| Server → client | `game:over` | Winner, if there is one |
+| Server → client | `tower:state` | Towers mode: the player's own pieces, next piece, height and hold time |
+| Server → client | `tower:opponents` | Towers mode: name and height of each opponent |
+| Server → client | `game:over` | Winner, if there is one, and their time in towers mode |
 | Server → client | `leaderboard` | The 10 best scores. Sent on connecting, and to everyone when scores are saved |
 
 The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The server checks everything a client sends and ignores or refuses what is invalid. State is only sent to a player when it differs from what they were last sent.
@@ -152,6 +163,8 @@ Closing the connection counts as leaving the room. A room is deleted when its la
 Rotations follow the table in the subject. Each piece is drawn as a whole animal while it is intact. When a line clear cuts it, the remaining cells become plain blocks of the same colour.
 
 Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, SVG and `<table>`.
+
+Each game mode is a `Round`: `ClassicRound` covers classic, invisible and heavy gravity, and `TowersRound` covers towers. `Game` handles the players, the host and the timer, and doesn't know which mode is running.
 
 ## Testing
 
@@ -177,4 +190,4 @@ Started only when the mandatory part is complete and working.
 - [x] **Leaderboard:** scores saved in SQLite
 - [x] **Game modes:** invisible pieces and increased gravity, chosen by the host
 - [x] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
-- [ ] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, so they can tilt, slide and fall off a narrow base, and the first stable tower to reach the target height wins
+- [x] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, and the first tower to hold the target line wins

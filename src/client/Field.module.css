@@ -7,6 +7,9 @@
 .side {
   display: grid;
   gap: 1rem;
+
+  /* Wide enough for the longest text, so the board never shifts while playing. */
+  width: 8.5rem;
 }
 
 .board,

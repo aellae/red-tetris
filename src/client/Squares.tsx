@@ -1,18 +1,6 @@
-import type { CSSProperties } from 'react'
-import { boxSize } from '../shared/pieces.ts'
-import { ANIMALS } from './animals.ts'
+import { AnimalPicture } from './AnimalPicture.tsx'
 import styles from './Squares.module.css'
-import type { Animal, View } from './view.ts'
-
-const Picture = ({ kind, rotation, x, y }: Animal) => (
-  <img
-    className={styles.animal}
-    src={ANIMALS[kind]}
-    alt=""
-    data-animal={kind}
-    style={{ '--x': x, '--y': y, '--size': boxSize(kind), '--rotation': rotation } as CSSProperties}
-  />
-)
+import type { View } from './view.ts'
 
 /** A grid of squares with the animals on top. Each square has a fixed place, so it is its key. */
 export const Squares = ({ label, squares, animals }: View & Readonly<{ label: string }>) => (
@@ -27,8 +15,8 @@ export const Squares = ({ label, squares, animals }: View & Readonly<{ label: st
         <div key={`${x},${y}`} className={styles.square} data-square={square ?? undefined} />
       )),
     )}
-    {animals.map((animal) => (
-      <Picture {...animal} key={animal.key} />
+    {animals.map(({ key, ...place }) => (
+      <AnimalPicture key={key} {...place} />
     ))}
   </div>
 )

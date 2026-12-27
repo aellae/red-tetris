@@ -32,7 +32,7 @@ Breaking one of these can fail the project.
 - Type both socket.io ends with the event maps in `src/shared`.
 - Each `Game` owns its piece sequence, which all its players read by index. Players must get identical pieces and spawn positions, even at different times.
 - Static files are matched before the `/<room>/<player_name>` fallback. Reserve room names that would collide with asset paths or `socket.io`.
-- Keep the game loop independent of mode rules, so towers mode can supply its own engine.
+- Each mode is a `Round` (`ClassicRound`, `TowersRound`). `Game` and `GameLoop` know nothing about mode rules.
 
 ## Game rules
 
@@ -71,7 +71,10 @@ Our interpretation, where the subject is silent:
 - Modes: `GAME_MODES` in the protocol, chosen by the host with `game:start`. In invisible mode the server leaves landed blocks out of what it sends, so they can't be found in the browser. Only classic scores are saved.
 - Leaderboard: `ScoreStore` uses Node's built-in `node:sqlite`. Scores are sent over socket.io, not a new HTTP route. A failed save is logged and must never stop a game.
 - flyd: used only in `streams.ts`, `bindSocket.ts` and `useControls.ts`, and the streams feed Redux, which stays the only state store. Its last release is from 2018, but the subject recommends it by name, so keep it easy to replace.
-- Towers mode: the physics engine runs on the server, wrapped in a class, since it is stateful. The client positions pieces with CSS transforms. Rapier 2D is the leading candidate; confirm with the user first.
+- Towers mode: `Tower` wraps Rapier 2D on the server; the client only places pictures with CSS. This is the one place where game logic is not pure functions, because a physics engine keeps state. Classic rules must stay pure.
+- Rapier runs in WebAssembly: free each `Tower` when its round ends or its player leaves, and never touch a removed body. Both mistakes crash the server.
+- Tower pieces enter from the sides on purpose. Entering from the middle, a player who touched nothing won almost every game.
+- The steered piece is not in the physics world until it touches something. Never release it deep inside another piece: the engine would fling them apart.
 
 ## Commands
 

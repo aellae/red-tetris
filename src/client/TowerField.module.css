@@ -1,0 +1,24 @@
+.sky {
+  position: relative;
+  width: calc(var(--square) * 10);
+  height: calc(var(--square) * 20);
+}
+
+.line {
+  position: absolute;
+  top: calc(var(--square) * var(--line-y));
+  width: 100%;
+  border-top: 3px dashed #f3a6a0;
+}
+
+.platform {
+  position: absolute;
+  top: calc(var(--square) * var(--platform-y));
+  left: calc(var(--square) * var(--platform-x));
+  width: calc(var(--square) * var(--platform-width));
+  height: calc(var(--square) * 2 + 4px);
+  border: 3px solid var(--outline);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: #b5a598;
+}

@@ -9,6 +9,8 @@ import { MODE_TEXTS } from './modes.ts'
 import { Opponents } from './Opponents.tsx'
 import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
+import { TowerField } from './TowerField.tsx'
+import { TowerOpponents } from './TowerOpponents.tsx'
 
 const REFUSALS: Readonly<Record<JoinRefusal, string>> = {
   'invalid-name': 'Room and player names take 1 to 16 letters, digits, hyphens or underscores.',
@@ -49,6 +51,7 @@ const Lobby = () => {
         ))}
       </ul>
       {result && <p>{result.winner ? `${result.winner} wins!` : 'Game over'}</p>}
+      {result && result.seconds !== null && <p>Time: {result.seconds.toFixed(1)} s</p>}
       {room.isRunning && !isPlaying && <p>You’re out! Waiting for the round to end</p>}
       {room.isRunning && <p>Mode: {MODE_TEXTS[room.mode].name}</p>}
       {!room.isRunning && isHost && (
@@ -64,6 +67,7 @@ export const Room = () => {
   const { room = '', player = '' } = useParams()
   const dispatch = useAppDispatch()
   const { status, refusal } = useAppSelector((state) => state.room)
+  const isTowers = useAppSelector((state) => state.room.room?.mode === 'towers')
 
   useEffect(() => {
     dispatch(enterRoom({ room, player }))
@@ -79,8 +83,8 @@ export const Room = () => {
       {refusal && <Refusal reason={refusal} />}
       {status === 'joined' && (
         <div className={styles.columns}>
-          <Field />
-          <Opponents />
+          {isTowers ? <TowerField /> : <Field />}
+          {isTowers ? <TowerOpponents /> : <Opponents />}
           <Lobby />
         </div>
       )}
