@@ -26,6 +26,8 @@ type GameEvents = {
 
 /** A room: its players, and the round they are playing. */
 export class Game extends EventEmitter<GameEvents> {
+  /** Whether the home page lists this room. Decided when it is opened. */
+  readonly isPublic: boolean
   readonly #random: () => number
   readonly #loop = new GameLoop()
   /** In joining order. */
@@ -33,8 +35,9 @@ export class Game extends EventEmitter<GameEvents> {
   #round: Round | null = null
   #mode: GameMode = 'classic'
 
-  constructor(random: () => number = Math.random) {
+  constructor(isPublic = false, random: () => number = Math.random) {
     super()
+    this.isPublic = isPublic
     this.#random = random
   }
 

@@ -5,7 +5,7 @@ test('the first player is host, and the others wait', async ({ join }) => {
   await expect(duck.getByText('duck (host) (you)')).toBeVisible()
   const pig = await join('pig')
   await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
-  await expect(pig.getByRole('button')).toHaveCount(0)
+  await expect(pig.getByRole('button', { name: 'Start' })).toHaveCount(0)
   await expect(duck.getByRole('list', { name: 'Players' })).toContainText('pig')
 
   await start('classic', duck, pig)
@@ -65,7 +65,7 @@ test('leaving the page leaves the room, and the Back button returns to it', asyn
   const players = duck.getByRole('list', { name: 'Players' })
   await expect(players).toContainText('pig')
   await pig.goto('/')
-  await expect(pig.getByRole('button', { name: 'Join' })).toBeVisible()
+  await expect(pig.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
   await expect(players).not.toContainText('pig')
   await pig.goBack()
   await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
@@ -92,9 +92,9 @@ test('the form on the home page joins a room, next to someone who typed the URL'
   await expect(duck.getByText('duck (host) (you)')).toBeVisible()
   const pig = await join('pig')
   await pig.goto('/')
-  await pig.getByLabel('Room').fill(room)
+  await pig.getByLabel('Room', { exact: true }).fill(room)
   await pig.getByLabel('Your name').fill('not.valid')
-  await pig.getByRole('button', { name: 'Join' }).click()
+  await pig.getByRole('button', { name: 'Join', exact: true }).click()
   await expect(pig).toHaveURL('/')
   await expect(pig.getByText('Use 1 to 16 letters')).toBeVisible()
   await expect(pig.getByLabel('Your name')).toBeFocused()
@@ -104,7 +104,7 @@ test('the form on the home page joins a room, next to someone who typed the URL'
   await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
   await expect(duck.getByRole('list', { name: 'Players' })).toContainText('piglet')
   await pig.goBack()
-  await expect(pig.getByRole('button', { name: 'Join' })).toBeVisible()
+  await expect(pig.getByRole('button', { name: 'Join', exact: true })).toBeVisible()
   await expect(duck.getByRole('list', { name: 'Players' })).not.toContainText('piglet')
 })
 
@@ -112,4 +112,47 @@ test('an invalid name is explained', async ({ join }) => {
   const page = await join('not.valid')
   await expect(page.getByRole('alert')).toContainText('1 to 16 letters')
   await expect(page.getByRole('button')).toHaveCount(0)
+})
+
+test('a public room is listed on the home page, and a private one is not', async ({
+  join,
+  room,
+}) => {
+  const visitor = await join('visitor')
+  await visitor.goto('/')
+  const listed = visitor.getByRole('button', { name: `Join ${room}`, exact: true })
+  const duck = await join('duck')
+  await expect(duck.getByText(/^Private room/)).toBeVisible()
+
+  await duck.goto('/')
+  await duck.getByLabel('Room', { exact: true }).fill(room)
+  await duck.getByLabel('Your name').fill('duck')
+  await expect(listed).toHaveCount(0)
+  await duck.getByRole('radio', { name: /Public/ }).check()
+  await duck.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(duck.getByText(/^Public room/)).toBeVisible()
+
+  await listed.click()
+  await expect(visitor.getByLabel('Your name')).toBeFocused()
+  await visitor.getByLabel('Your name').fill('pig')
+  await listed.click()
+  await expect(visitor).toHaveURL(`/${room}/pig`)
+  await expect(visitor.getByText('Waiting for duck to start')).toBeVisible()
+
+  // The choice survives a reload, which closes and opens an empty room.
+  await visitor.close()
+  await duck.reload()
+  await expect(duck.getByText(/^Public room/)).toBeVisible()
+})
+
+test('the link shown in a room brings a friend into it', async ({ join, room }) => {
+  const duck = await join('duck')
+  const link = await duck.getByLabel('Link to this room').inputValue()
+  const pig = await join('pig')
+  await pig.goto(link)
+  await expect(pig.getByLabel('Room', { exact: true })).toHaveValue(room)
+  await expect(pig.getByLabel('Your name')).toBeFocused()
+  await pig.keyboard.type('piglet')
+  await pig.keyboard.press('Enter')
+  await expect(pig.getByText('Waiting for duck to start')).toBeVisible()
 })

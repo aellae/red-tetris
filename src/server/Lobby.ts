@@ -8,6 +8,7 @@ import type {
 import { Game } from './Game.ts'
 import { GameBroadcaster, type GameServer } from './GameBroadcaster.ts'
 import { GameError } from './GameError.ts'
+import { RoomList } from './RoomList.ts'
 import type { ScoreStore } from './ScoreStore.ts'
 import { RateLimiter } from './RateLimiter.ts'
 import { isGameMode, isInput, parseJoinRequest } from './validation.ts'
@@ -24,10 +25,12 @@ export class Lobby {
   readonly #io: GameServer
   readonly #scores: ScoreStore
   readonly #games = new Map<string, Game>()
+  readonly #roomList: RoomList
 
   constructor(io: GameServer, scores: ScoreStore) {
     this.#io = io
     this.#scores = scores
+    this.#roomList = new RoomList(io)
     io.on('connection', (socket) => this.#welcome(socket))
   }
 
@@ -41,11 +44,15 @@ export class Lobby {
     const inputLimit = new RateLimiter(INPUTS_PER_SECOND)
 
     socket.emit('leaderboard', this.#scores.top(LEADERBOARD_SIZE))
+    this.#roomList.show(socket)
 
     socket.on('room:join', (request: unknown, reply: unknown) => {
       if (typeof reply !== 'function') return
       const result = game ? refuse('already-joined') : this.#join(socket.id, request)
-      if (result.ok) game = result.game
+      if (result.ok) {
+        game = result.game
+        this.#roomList.hide(socket)
+      }
       reply((result.ok ? { ok: true } : result) satisfies JoinReply)
     })
 
@@ -63,13 +70,13 @@ export class Lobby {
   }
 
   #join(id: string, request: unknown) {
-    const names = parseJoinRequest(request)
-    if (!names) return refuse('invalid-name')
-    const existing = this.#games.get(names.room)
+    const wanted = parseJoinRequest(request)
+    if (!wanted) return refuse('invalid-name')
+    const existing = this.#games.get(wanted.room)
     if (!existing && this.#games.size >= MAX_ROOMS) return refuse('server-full')
-    const game = existing ?? this.#create(names.room)
+    const game = existing ?? this.#create(wanted.room, wanted.isPublic)
     try {
-      game.join(id, names.player)
+      game.join(id, wanted.player)
       return { ok: true, game } as const
     } catch (error) {
       if (error instanceof GameError) return refuse(error.code)
@@ -77,10 +84,11 @@ export class Lobby {
     }
   }
 
-  #create(room: string): Game {
-    const game = new Game()
+  #create(room: string, isPublic: boolean): Game {
+    const game = new Game(isPublic)
     this.#games.set(room, game)
     new GameBroadcaster(this.#io, game)
+    if (isPublic) this.#roomList.follow(room, game)
     game.on('change', () => {
       if (game.players.length === 0) this.#games.delete(room)
     })

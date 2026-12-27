@@ -1,0 +1,17 @@
+.note {
+  font-size: 0.85rem;
+}
+
+.link {
+  width: 100%;
+  padding: 0.5rem;
+  border: 2px solid var(--outline);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+
+  /* Safari on iPhone zooms in on fields with smaller text. */
+  font-size: 1rem;
+  font-family: inherit;
+  text-overflow: ellipsis;
+}

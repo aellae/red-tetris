@@ -1,0 +1,22 @@
+.option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  align-items: start;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.option input {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--outline);
+  border-radius: 50%;
+  background: var(--surface);
+  appearance: none;
+  cursor: inherit;
+}
+
+.option input:checked {
+  background: radial-gradient(circle, var(--outline) 35%, var(--fill-L) 45%);
+}

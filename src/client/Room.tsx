@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import type { JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin } from './actions.ts'
 import cardStyles from './Card.module.css'
 import { Field } from './Field.tsx'
 import { HostControls } from './HostControls.tsx'
+import { Invite } from './Invite.tsx'
 import { KeyLegend } from './KeyLegend.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
 import { MODE_TEXTS } from './modes.ts'
@@ -14,6 +15,9 @@ import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
 import { TowerField } from './TowerField.tsx'
 import { TowerOpponents } from './TowerOpponents.tsx'
+
+/** What the join form passes along with the URL. */
+export type OpenedFromForm = Readonly<{ isPublic: boolean }>
 
 const REFUSALS: Readonly<Record<JoinRefusal, string>> = {
   'invalid-name': 'Room and player names take 1 to 16 letters, digits, hyphens or underscores.',
@@ -50,6 +54,7 @@ const Lobby = () => {
     <div className={styles.lobby}>
       <div className={styles.people}>
         <Players />
+        {!room.isRunning && <Invite isPublic={room.isPublic} />}
         <KeyLegend />
       </div>
       <div className={styles.panel}>
@@ -80,16 +85,18 @@ const Lobby = () => {
 
 export const Room = () => {
   const { room = '', player = '' } = useParams()
+  // Set by the form on the home page. The browser keeps it when the page is reloaded.
+  const isPublic = (useLocation().state as OpenedFromForm | null)?.isPublic === true
   const dispatch = useAppDispatch()
   const { status, refusal } = useAppSelector((state) => state.room)
   const isTowers = useAppSelector((state) => state.room.room?.mode === 'towers')
 
   useEffect(() => {
-    dispatch(enterRoom({ room, player }))
+    dispatch(enterRoom({ room, player, isPublic }))
     return () => {
       dispatch(leaveRoom())
     }
-  }, [dispatch, room, player])
+  }, [dispatch, room, player, isPublic])
 
   return (
     <section className={styles.room}>

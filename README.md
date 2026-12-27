@@ -26,7 +26,7 @@ npm run build
 npm start
 ```
 
-Then open <http://localhost:3000> and fill in a room and a name, or go straight to `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. To play against someone, open the same room with a different player name.
+Then open <http://localhost:3000> and fill in a room and a name, or go straight to `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. To play against someone, send them the link shown in the room, or open the same room with a different player name.
 
 ### With make
 
@@ -73,6 +73,9 @@ Then open <http://localhost:3000> and fill in a room and a name, or go straight 
 The buttons only appear on touch screens. Other screens list the keys beside the board. Holding a move or soft drop button repeats it, like holding the key.
 
 - The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over.
+- Whoever opens a room with the form chooses whether it is private or public. Public rooms are listed on the home page, with a button to join them. A room opened by typing its URL is private.
+- Private only means not listed: anyone who knows the room's name can join. There are no passwords.
+- Between rounds, every room shows a link to send to friends. It opens the home page with the room filled in, so they only add their name.
 - Nobody can join while a game is running.
 - Each field is 10 columns by 20 rows. Pieces fall at a constant speed.
 - A piece that lands locks on the next tick, which leaves a moment for a last adjustment.
@@ -157,16 +160,17 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 
 | Direction | Event | Payload |
 | --- | --- | --- |
-| Client → server | `room:join` | Room and player name. The reply is success or a reason for refusal |
+| Client → server | `room:join` | Room, player name, and whether the room should be public, which only counts for the player who opens it. The reply is success or a reason for refusal |
 | Client → server | `game:start` | Game mode: `classic`, `invisible`, `gravity` or `towers`. Host only, also used to restart |
 | Client → server | `game:input` | `left`, `right`, `rotate`, `softDrop` or `hardDrop` |
-| Server → client | `room:state` | Players, host, game mode, and whether a game is running |
+| Server → client | `room:state` | Players, host, game mode, and whether a game is running and the room is public |
 | Server → client | `game:state` | The player's own board, current piece, next piece and score |
 | Server → client | `game:spectrums` | Name, column heights and score of each opponent |
 | Server → client | `tower:state` | Towers mode: the player's own pieces, next piece, height and hold time |
 | Server → client | `tower:opponents` | Towers mode: name and height of each opponent |
 | Server → client | `game:over` | Winner, if there is one, and their time in towers mode |
 | Server → client | `leaderboard` | The 10 best scores. Sent on connecting, and to everyone when scores are saved |
+| Server → client | `rooms` | The public rooms: name, number of players, and whether they are running or full. Sent on connecting and when that changes, to those who are not in a room |
 
 The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The server checks everything a client sends and ignores or refuses what is invalid. State is only sent to a player when it differs from what they were last sent.
 
@@ -221,3 +225,4 @@ Started only when the mandatory part is complete and working.
 - [x] **Join form:** room and name fields on the home page. Joining by URL still works
 - [x] **Idle limit in towers mode:** an abandoned round ends by itself
 - [x] **Touch controls:** buttons and a layout for phones and tablets
+- [x] **Finding rooms:** a list of public rooms on the home page, and a link to share in each room

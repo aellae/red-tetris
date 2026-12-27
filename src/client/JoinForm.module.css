@@ -36,3 +36,15 @@
   color: var(--error);
   font-size: 0.85rem;
 }
+
+.visibility {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  border: none;
+}
+
+.visibility legend {
+  padding: 0 0 0.5rem;
+  font-weight: bold;
+}

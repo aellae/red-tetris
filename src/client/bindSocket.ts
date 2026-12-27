@@ -6,6 +6,7 @@ import { gameUpdated } from './gameSlice.ts'
 import { leaderboardUpdated } from './leaderboardSlice.ts'
 import { spectrumsUpdated } from './opponentsSlice.ts'
 import { connectionLost, gameOver, roomUpdated } from './roomSlice.ts'
+import { roomsUpdated } from './roomsSlice.ts'
 import type { AppStore, AppThunk, GameSocket } from './store.ts'
 import { type MessageName, type Payload, messages } from './streams.ts'
 import { opponentTowersUpdated, towerUpdated } from './towerSlice.ts'
@@ -30,6 +31,7 @@ export const bindSocket = (socket: GameSocket, store: AppStore) => {
     actionsFor('game:state', gameUpdated),
     actionsFor('game:spectrums', spectrumsUpdated),
     actionsFor('leaderboard', leaderboardUpdated),
+    actionsFor('rooms', roomsUpdated),
     actionsFor('tower:state', towerUpdated),
     actionsFor('tower:opponents', opponentTowersUpdated),
     actionsFor('game:over', gameOver),

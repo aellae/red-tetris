@@ -13,7 +13,12 @@ export type GameMode = (typeof GAME_MODES)[number]
  */
 export const NAME_PATTERN = String.raw`[\p{L}\p{N}_\-]{1,16}`
 
-export type JoinRequest = Readonly<{ room: string; player: string }>
+export type JoinRequest = Readonly<{
+  room: string
+  player: string
+  /** Only counts for the player who opens the room. A room is private unless they ask otherwise. */
+  isPublic: boolean
+}>
 export type JoinRefusal =
   | 'invalid-name'
   | 'name-taken'
@@ -30,6 +35,15 @@ export type RoomState = Readonly<{
   isRunning: boolean
   /** The mode of the current round, or of the last one between rounds. */
   mode: GameMode
+  /** Public rooms are listed on the home page. */
+  isPublic: boolean
+}>
+/** What the home page shows of a public room. */
+export type RoomSummary = Readonly<{
+  name: string
+  players: number
+  isRunning: boolean
+  isFull: boolean
 }>
 export type GameState = Readonly<{
   board: Board
@@ -83,4 +97,6 @@ export type ServerToClientEvents = {
   'game:over': (result: GameResult) => void
   /** Sent on connecting, and to everyone when a new score is saved. */
   leaderboard: (entries: readonly ScoreEntry[]) => void
+  /** The public rooms. Sent on connecting and when they change, until the player joins a room. */
+  rooms: (rooms: readonly RoomSummary[]) => void
 }

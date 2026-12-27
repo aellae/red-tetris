@@ -32,7 +32,7 @@ export class GameBroadcaster {
   }
 
   #sendChanges(): void {
-    const { players, host, isRunning, mode } = this.#game
+    const { players, host, isRunning, mode, isPublic } = this.#game
     const room: RoomState = {
       players: players.map((player) => ({
         name: player.name,
@@ -41,6 +41,7 @@ export class GameBroadcaster {
       host: host?.name ?? null,
       isRunning,
       mode,
+      isPublic,
     }
     players.forEach((player) => this.#send(player, 'room:state', room))
 

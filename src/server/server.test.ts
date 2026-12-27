@@ -9,6 +9,7 @@ import type {
   OpponentSpectrum,
   OpponentTower,
   RoomState,
+  RoomSummary,
   ScoreEntry,
   ServerToClientEvents,
   TowerState,
@@ -49,8 +50,10 @@ const newClient = () => {
     tower?: TowerState | null
     opponentTowers?: readonly OpponentTower[]
     leaderboard?: readonly ScoreEntry[]
+    rooms?: readonly RoomSummary[]
+    roomLists: number
     gameStates: number
-  } = { gameStates: 0 }
+  } = { gameStates: 0, roomLists: 0 }
   socket.on('room:state', (state) => (seen.room = state))
   socket.on('game:state', (state) => {
     seen.game = state
@@ -61,6 +64,10 @@ const newClient = () => {
   socket.on('tower:state', (state) => (seen.tower = state))
   socket.on('tower:opponents', (towers) => (seen.opponentTowers = towers))
   socket.on('leaderboard', (entries) => (seen.leaderboard = entries))
+  socket.on('rooms', (rooms) => {
+    seen.rooms = rooms
+    seen.roomLists++
+  })
   // Lets tests send what the types forbid, as a hostile client would.
   const sendRaw = (event: string, ...args: unknown[]) =>
     (socket as unknown as Socket).emit(event, ...args)
@@ -69,9 +76,9 @@ const newClient = () => {
   return { socket, seen, sendRaw, join }
 }
 
-const joined = async (room: string, player: string) => {
+const joined = async (room: string, player: string, isPublic = false) => {
   const client = newClient()
-  expect(await client.join({ room, player })).toEqual({ ok: true })
+  expect(await client.join({ room, player, isPublic })).toEqual({ ok: true })
   return client
 }
 
@@ -98,6 +105,7 @@ describe('joining', () => {
         host: 'duck',
         isRunning: false,
         mode: 'classic',
+        isPublic: false,
       }),
     )
   })
@@ -160,6 +168,59 @@ describe('joining', () => {
     await vi.waitFor(() => expect(pig.seen.room?.host).toBe('pig'))
     pig.socket.close()
     await vi.waitFor(() => expect(lobby.rooms).toEqual([]))
+  })
+})
+
+describe('public rooms', () => {
+  const pond = { name: 'pond', players: 1, isRunning: false, isFull: false }
+
+  it('are listed for visitors, who follow every change', async () => {
+    const visitor = newClient()
+    await vi.waitFor(() => expect(visitor.seen.rooms).toEqual([]))
+    const duck = await joined('pond', 'duck', true)
+    await vi.waitFor(() => expect(visitor.seen.rooms).toEqual([pond]))
+    expect(duck.seen.room?.isPublic).toBe(true)
+
+    const pig = await joined('pond', 'pig')
+    await vi.waitFor(() => expect(visitor.seen.rooms).toEqual([{ ...pond, players: 2 }]))
+    await start('classic', duck, pig)
+    await vi.waitFor(() => expect(visitor.seen.rooms?.[0]?.isRunning).toBe(true))
+    pig.socket.close()
+    await vi.waitFor(() => expect(visitor.seen.rooms).toEqual([pond]))
+    duck.socket.close()
+    await vi.waitFor(() => expect(visitor.seen.rooms).toEqual([]))
+  })
+
+  it('are sent on connecting, and marked when full', async () => {
+    for (let i = 0; i < MAX_PLAYERS; i++) await joined('pond', `duck${i}`, true)
+    const visitor = newClient()
+    await vi.waitFor(() =>
+      expect(visitor.seen.rooms).toEqual([{ ...pond, players: MAX_PLAYERS, isFull: true }]),
+    )
+  })
+
+  it('leave out private rooms, whatever later players ask for', async () => {
+    await joined('pond', 'duck')
+    const pig = await joined('pond', 'pig', true)
+    expect(pig.seen.room?.isPublic).toBe(false)
+    await newClient().join({ room: 'farm', player: 'cow', isPublic: 'yes' })
+    const visitor = newClient()
+    await vi.waitFor(() => expect(visitor.seen.rooms).toEqual([]))
+  })
+
+  it('are not sent to players in a room, or for every move', async () => {
+    const visitor = newClient()
+    const duck = await joined('pond', 'duck', true)
+    await start('classic', duck)
+    await vi.waitFor(() => expect(visitor.seen.rooms?.[0]?.isRunning).toBe(true))
+    const { roomLists } = visitor.seen
+    duck.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(duck.seen.game?.score).toBeGreaterThan(0))
+    // The reply proves that anything sent before it has arrived.
+    await visitor.join({})
+    expect(visitor.seen.roomLists).toBe(roomLists)
+    // The last list duck got is from the moment of joining, so it never heard of the round.
+    expect(duck.seen.rooms?.[0]?.isRunning).toBe(false)
   })
 })
 

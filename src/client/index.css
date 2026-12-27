@@ -91,13 +91,18 @@ button {
 
 /* Touch screens would keep the hover colour after a tap. */
 @media (hover: hover) {
-  button:hover {
+  button:hover:enabled {
     background: #fff3ad;
   }
 }
 
-button:active {
+button:active:enabled {
   background: #f3d95c;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* One focus ring for everything. Outside the border, so it shows on any colour. */

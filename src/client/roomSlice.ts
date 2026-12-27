@@ -38,6 +38,8 @@ const roomSlice = createSlice({
     connectionLost: ({ request }): State => ({ ...initialState, request }),
     roomUpdated: (state, { payload }: PayloadAction<RoomState>): State => ({
       ...state,
+      // Whoever reconnects first opens the room again, so it has to come back as it was.
+      request: state.request && { ...state.request, isPublic: payload.isPublic },
       room: payload,
       result: payload.isRunning ? null : state.result,
     }),

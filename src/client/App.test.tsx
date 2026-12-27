@@ -43,6 +43,7 @@ const roomState = (state: Partial<RoomState> = {}): RoomState => ({
   host: 'duck',
   isRunning: false,
   mode: 'classic',
+  isPublic: false,
   ...state,
 })
 
@@ -113,7 +114,7 @@ describe('home page', () => {
     receive('connect')
     expect(socket.emit).toHaveBeenCalledExactlyOnceWith(
       'room:join',
-      { room, player },
+      { room, player, isPublic: false },
       expect.any(Function),
     )
   })
@@ -144,6 +145,67 @@ describe('home page', () => {
     expect(screen.getByText('Enter your name.')).toBeInTheDocument()
     expect(screen.getByLabelText('Room')).toHaveFocus()
   })
+
+  it('asks for a public room when the player picks that', () => {
+    const { socket, receive } = renderAt('/')
+    expect(screen.getByRole('radio', { name: /Private/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: /Public/ }))
+    fillIn('pond', 'duck')
+    receive('connect')
+    expect(socket.emit).toHaveBeenCalledExactlyOnceWith(
+      'room:join',
+      { room: 'pond', player: 'duck', isPublic: true },
+      expect.any(Function),
+    )
+  })
+
+  it('fills in the room from an invitation, and asks for the name', () => {
+    renderAt('/?room=%C3%A9tang')
+    expect(screen.getByLabelText('Room')).toHaveValue('étang')
+    expect(screen.getByLabelText('Your name')).toHaveFocus()
+  })
+
+  describe('public rooms', () => {
+    const summary = { name: 'pond', players: 1, isRunning: false, isFull: false }
+
+    it('lists them, and offers only those that can be joined', () => {
+      const { receive } = renderAt('/')
+      expect(screen.getByText('None open right now.')).toBeInTheDocument()
+      receive('rooms', [
+        summary,
+        { ...summary, name: 'farm', players: 3 },
+        { ...summary, name: 'barn', isRunning: true },
+        { ...summary, name: 'nest', players: 8, isFull: true },
+      ])
+      const list = within(screen.getByRole('list', { name: 'Public rooms' }))
+      expect(list.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'pond 1 playerJoin',
+        'farm 3 playersJoin',
+        'barn Game runningJoin',
+        'nest FullJoin',
+      ])
+      const isEnabled = list.getAllByRole('button').map((b) => !(b as HTMLButtonElement).disabled)
+      expect(isEnabled).toEqual([true, true, false, false])
+
+      receive('disconnect')
+      expect(screen.queryByRole('list', { name: 'Public rooms' })).not.toBeInTheDocument()
+    })
+
+    it('asks for a name first, then joins', () => {
+      const { receive } = renderAt('/')
+      receive('rooms', [summary])
+      const join = () => fireEvent.click(screen.getByRole('button', { name: 'Join pond' }))
+      join()
+      const name = screen.getByLabelText('Your name')
+      expect(name).toHaveFocus()
+      expect(name).toHaveAccessibleDescription('Enter your name.')
+      expect(screen.getByLabelText('Room')).toHaveValue('pond')
+
+      fireEvent.change(name, { target: { value: 'duck' } })
+      join()
+      expect(screen.getByRole('heading', { name: 'pond' })).toBeInTheDocument()
+    })
+  })
 })
 
 describe('joining', () => {
@@ -154,7 +216,7 @@ describe('joining', () => {
     receive('connect')
     expect(socket.emit).toHaveBeenCalledExactlyOnceWith(
       'room:join',
-      { room: 'pond', player: 'duck' },
+      { room: 'pond', player: 'duck', isPublic: false },
       expect.any(Function),
     )
   })
@@ -184,6 +246,17 @@ describe('joining', () => {
     receive('disconnect')
     expect(screen.getByRole('status')).toHaveTextContent('Connecting…')
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('opens the room again as it was after a lost connection', () => {
+    const { socket, receive } = renderJoined('/pond/duck', { isPublic: true })
+    receive('disconnect')
+    receive('connect')
+    expect(socket.emit).toHaveBeenLastCalledWith(
+      'room:join',
+      { room: 'pond', player: 'duck', isPublic: true },
+      expect.any(Function),
+    )
   })
 
   it('disconnects when leaving the page', () => {
@@ -241,6 +314,44 @@ describe('lobby', () => {
     receive('game:over', { winner: null, seconds: null })
     receive('game:state', gameState({ piece: null, nextKind: null }))
     expect(pile()).toHaveLength(0)
+  })
+
+  const withClipboard = (writeText: () => Promise<void>) => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'clipboard'))
+  }
+  const pondLink = `${window.location.origin}/?room=pond`
+
+  it('shows a link to the room between rounds, and copies it', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    withClipboard(writeText)
+    const { receive } = renderJoined('/pond/pig')
+    expect(screen.getByLabelText('Link to this room')).toHaveValue(pondLink)
+    expect(screen.getByText(/^Private room/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+    expect(await screen.findByRole('button', { name: 'Copied!' })).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(pondLink)
+
+    receive('room:state', roomState({ isPublic: true }))
+    expect(screen.getByText(/^Public room/)).toBeInTheDocument()
+    receive('room:state', roomState(playing))
+    expect(screen.queryByLabelText('Link to this room')).not.toBeInTheDocument()
+  })
+
+  it('does not claim to have copied the link when the browser refuses', async () => {
+    withClipboard(() => Promise.reject(new Error('denied')))
+    renderJoined('/pond/duck')
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
+  })
+
+  it('selects the link to copy by hand where there is no clipboard', () => {
+    renderJoined('/pond/duck')
+    expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument()
+    const input = screen.getByLabelText<HTMLInputElement>('Link to this room')
+    fireEvent.focus(input)
+    expect(input.selectionEnd).toBe(pondLink.length)
   })
 
   it('makes the others wait for the host', () => {

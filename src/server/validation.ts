@@ -22,9 +22,10 @@ const isName = (value: unknown): value is string => typeof value === 'string' &&
 
 export function parseJoinRequest(value: unknown): JoinRequest | null {
   if (typeof value !== 'object' || value === null) return null
-  const { room, player } = value as Record<string, unknown>
+  const { room, player, isPublic } = value as Record<string, unknown>
   if (!isName(room) || !isName(player) || RESERVED_ROOMS.includes(room.toLowerCase())) return null
-  return { room, player }
+  // Anything unclear means private, so that no room is listed by mistake.
+  return { room, player, isPublic: isPublic === true }
 }
 
 export const isInput = (value: unknown): value is Input =>

@@ -6,6 +6,7 @@ import { gameReducer } from './gameSlice.ts'
 import { leaderboardReducer } from './leaderboardSlice.ts'
 import { opponentsReducer } from './opponentsSlice.ts'
 import { roomReducer } from './roomSlice.ts'
+import { roomsReducer } from './roomsSlice.ts'
 import { towerReducer } from './towerSlice.ts'
 
 export type GameSocket = Pick<
@@ -21,6 +22,7 @@ export const createStore = (socket: GameSocket) =>
       game: gameReducer,
       opponents: opponentsReducer,
       leaderboard: leaderboardReducer,
+      rooms: roomsReducer,
       tower: towerReducer,
     },
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: socket } }),
