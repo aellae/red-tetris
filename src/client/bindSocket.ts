@@ -1,9 +1,12 @@
-import type { Socket } from 'socket.io-client'
-import { connected, disconnected } from './connectionSlice.ts'
-import type { AppStore } from './store.ts'
+import { requestJoin } from './actions.ts'
+import { connectionLost, gameOver, roomUpdated } from './roomSlice.ts'
+import type { AppStore, GameSocket } from './store.ts'
 
 /** Turns socket events into Redux actions, so components only ever read the store. */
-export const bindSocket = (socket: Pick<Socket, 'on'>, store: AppStore) => {
-  socket.on('connect', () => store.dispatch(connected()))
-  socket.on('disconnect', () => store.dispatch(disconnected()))
+export const bindSocket = (socket: GameSocket, store: AppStore) => {
+  // Also runs when socket.io reconnects by itself, which joins the room again.
+  socket.on('connect', () => store.dispatch(requestJoin()))
+  socket.on('disconnect', () => store.dispatch(connectionLost()))
+  socket.on('room:state', (state) => store.dispatch(roomUpdated(state)))
+  socket.on('game:over', (result) => store.dispatch(gameOver(result)))
 }

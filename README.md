@@ -100,12 +100,16 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 | Direction | Event | Payload |
 | --- | --- | --- |
 | Client → server | `room:join` | Room and player name. The reply is success or a reason for refusal |
-| Client → server | `game:start` | Game mode. Host only, also used to restart |
+| Client → server | `game:start` | Nothing. Host only, also used to restart |
 | Client → server | `game:input` | `left`, `right`, `rotate`, `softDrop` or `hardDrop` |
 | Server → client | `room:state` | Players, host, and whether a game is running |
 | Server → client | `game:state` | The player's own board, current piece and next piece |
-| Server → client | `game:spectrums` | Column heights of each opponent |
+| Server → client | `game:spectrums` | Name and column heights of each opponent |
 | Server → client | `game:over` | Winner, if there is one |
+
+The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The server checks everything a client sends and ignores or refuses what is invalid. State is only sent to a player when it differs from what they were last sent.
+
+Room and player names take 1 to 16 letters, digits, hyphens or underscores. `assets` is not available as a room name.
 
 Closing the connection counts as leaving the room. A room is deleted when its last player leaves.
 
@@ -126,7 +130,7 @@ Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, S
 - [x] Project setup: build, tests, lint, Docker
 - [x] Board and piece engine, with tests
 - [x] `Game`, `Player` and `Piece` classes, and the server loop
-- [ ] Rooms: joining by URL, host role, start and restart
+- [x] Rooms: joining by URL, host role, start and restart
 - [ ] Client: board, controls, lobby, game over
 - [ ] Multiplayer: spectrums, penalty rows, winner
 - [ ] Animal artwork

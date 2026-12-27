@@ -1,0 +1,53 @@
+import { type PayloadAction, createSlice } from '@reduxjs/toolkit'
+import type { GameResult, JoinRefusal, JoinRequest, RoomState } from '../shared/protocol.ts'
+
+type State = Readonly<{
+  /** The room and name from the URL, or null outside a room. */
+  request: JoinRequest | null
+  status: 'connecting' | 'joined' | 'refused'
+  refusal: JoinRefusal | null
+  room: RoomState | null
+  /** How the last round ended, until the next one starts. */
+  result: GameResult | null
+}>
+
+const initialState: State = {
+  request: null,
+  status: 'connecting',
+  refusal: null,
+  room: null,
+  result: null,
+}
+
+const roomSlice = createSlice({
+  name: 'room',
+  initialState,
+  reducers: {
+    entered: (_, { payload }: PayloadAction<JoinRequest>): State => ({
+      ...initialState,
+      request: payload,
+    }),
+    left: () => initialState,
+    joined: (state): State => ({ ...state, status: 'joined', refusal: null }),
+    refused: (state, { payload }: PayloadAction<JoinRefusal>): State => ({
+      ...state,
+      status: 'refused',
+      refusal: payload,
+    }),
+    /** The server forgets a player who loses the connection, so nothing we knew still holds. */
+    connectionLost: ({ request }): State => ({ ...initialState, request }),
+    roomUpdated: (state, { payload }: PayloadAction<RoomState>): State => ({
+      ...state,
+      room: payload,
+      result: payload.isRunning ? null : state.result,
+    }),
+    gameOver: (state, { payload }: PayloadAction<GameResult>): State => ({
+      ...state,
+      result: payload,
+    }),
+  },
+})
+
+export const { entered, left, joined, refused, connectionLost, roomUpdated, gameOver } =
+  roomSlice.actions
+export const roomReducer = roomSlice.reducer

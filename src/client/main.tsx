@@ -4,12 +4,15 @@ import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router'
 import { io } from 'socket.io-client'
 import { App } from './App.tsx'
+import { bindPage } from './bindPage.ts'
 import { bindSocket } from './bindSocket.ts'
 import './index.css'
 import { createStore } from './store.ts'
 
-const store = createStore()
-bindSocket(io(), store)
+const socket = io({ autoConnect: false })
+const store = createStore(socket)
+bindSocket(socket, store)
+bindPage(window, socket, store)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

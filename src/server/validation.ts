@@ -1,0 +1,21 @@
+import { INPUTS, type Input, type JoinRequest } from '../shared/protocol.ts'
+
+// Types vanish at runtime, and anyone can send anything over a socket. So whatever a client
+// sends is `unknown` until it has been through one of these functions.
+
+const NAME = /^[\p{L}\p{N}_-]{1,16}$/u
+
+/** Static files live under /assets, so a room with that name could never be opened. */
+const RESERVED_ROOMS = ['assets']
+
+const isName = (value: unknown): value is string => typeof value === 'string' && NAME.test(value)
+
+export function parseJoinRequest(value: unknown): JoinRequest | null {
+  if (typeof value !== 'object' || value === null) return null
+  const { room, player } = value as Record<string, unknown>
+  if (!isName(room) || !isName(player) || RESERVED_ROOMS.includes(room)) return null
+  return { room, player }
+}
+
+export const isInput = (value: unknown): value is Input =>
+  (INPUTS as readonly unknown[]).includes(value)

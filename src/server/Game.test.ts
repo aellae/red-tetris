@@ -68,9 +68,10 @@ describe('players', () => {
 describe('start', () => {
   it('is only for the host, and only between rounds', () => {
     const { game } = gameWith('duck', 'pig')
-    expect(() => game.start('pig')).toThrow('not-host')
-    game.start('duck')
-    expect(() => game.start('duck')).toThrow('already-running')
+    expect(game.start('pig')).toBe(false)
+    expect(game.isRunning).toBe(false)
+    expect(game.start('duck')).toBe(true)
+    expect(game.start('duck')).toBe(false)
   })
 
   it('deals everyone the same pieces at the same positions, at their own pace', () => {

@@ -1,10 +1,10 @@
-export type GameErrorCode = 'already-running' | 'name-taken' | 'not-host'
+import type { JoinRefusal } from '../shared/protocol.ts'
 
-/** A request the rules refuse. The code is meant to be sent to the client. */
+/** A request the rules refuse. The code can be sent to the client. */
 export class GameError extends Error {
-  readonly code: GameErrorCode
+  readonly code: JoinRefusal
 
-  constructor(code: GameErrorCode) {
+  constructor(code: JoinRefusal) {
     super(code)
     this.name = 'GameError'
     this.code = code

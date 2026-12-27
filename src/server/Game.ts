@@ -56,15 +56,18 @@ export class Game extends EventEmitter<GameEvents> {
     this.#afterChange()
   }
 
-  /** Starts a round, or a new one after the last has ended. */
-  start(requestedBy: string): void {
-    if (this.host?.id !== requestedBy) throw new GameError('not-host')
-    if (this.isRunning) throw new GameError('already-running')
+  /**
+   * Starts a round, or a new one after the last has ended.
+   * Returns false if the request does not come from the host, or a round is running.
+   */
+  start(requestedBy: string): boolean {
+    if (this.host?.id !== requestedBy || this.isRunning) return false
     const sequence = new PieceSequence(this.#random)
     this.#players.forEach((player) => player.start(sequence))
     this.#isSolo = this.#players.length === 1
     this.#loop.start(() => this.#tick())
     this.emit('change')
+    return true
   }
 
   input(id: string, input: Input): void {

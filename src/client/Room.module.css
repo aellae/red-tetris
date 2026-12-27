@@ -1,0 +1,13 @@
+.room {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.players {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}

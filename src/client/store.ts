@@ -1,9 +1,23 @@
-import { configureStore } from '@reduxjs/toolkit'
-import { useSelector } from 'react-redux'
-import { connectionReducer } from './connectionSlice.ts'
+import { type ThunkAction, type UnknownAction, configureStore } from '@reduxjs/toolkit'
+import { useDispatch, useSelector } from 'react-redux'
+import type { Socket } from 'socket.io-client'
+import type { ClientToServerEvents, ServerToClientEvents } from '../shared/protocol.ts'
+import { roomReducer } from './roomSlice.ts'
 
-export const createStore = () => configureStore({ reducer: { connection: connectionReducer } })
+export type GameSocket = Pick<
+  Socket<ServerToClientEvents, ClientToServerEvents>,
+  'on' | 'emit' | 'connect' | 'disconnect'
+>
+
+/** Thunks receive the socket as an argument, so components never touch it. */
+export const createStore = (socket: GameSocket) =>
+  configureStore({
+    reducer: { room: roomReducer },
+    middleware: (getDefault) => getDefault({ thunk: { extraArgument: socket } }),
+  })
 
 export type AppStore = ReturnType<typeof createStore>
 export type RootState = ReturnType<AppStore['getState']>
+export type AppThunk = ThunkAction<void, RootState, GameSocket, UnknownAction>
 export const useAppSelector = useSelector.withTypes<RootState>()
+export const useAppDispatch = useDispatch.withTypes<AppStore['dispatch']>()

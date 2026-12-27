@@ -55,7 +55,8 @@ Our interpretation, where the subject is silent:
 - The new host is the player who joined earliest.
 - A name already used in the room is refused.
 - If the last players top out on the same tick, the game is a draw.
-- A disconnect counts as leaving. There is no reconnection.
+- A disconnect counts as leaving. The client joins again by itself when it can, but as a new player: the old field is gone.
+- Room and player names take 1 to 16 letters, digits, `-` or `_`.
 
 ## Artwork
 
