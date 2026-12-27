@@ -15,6 +15,8 @@ export const TICK_MS: Readonly<Record<Exclude<GameMode, 'towers'>, number>> = {
   gravity: 160,
 }
 
+export const MAX_PLAYERS = 8
+
 type GameEvents = {
   /** The player list or a field changed. */
   change: []
@@ -65,6 +67,7 @@ export class Game extends EventEmitter<GameEvents> {
 
   join(id: string, name: string): Player {
     if (this.isRunning) throw new GameError('already-running')
+    if (this.#players.length >= MAX_PLAYERS) throw new GameError('room-full')
     if (this.#players.some((player) => player.name === name)) throw new GameError('name-taken')
     const player = new Player(id, name)
     this.#players = [...this.#players, player]
@@ -76,27 +79,21 @@ export class Game extends EventEmitter<GameEvents> {
     const leaving = this.#find(id)
     if (!leaving) return
     this.#players = this.#players.filter((player) => player !== leaving)
-    if (this.isRunning) this.#round?.leave(leaving)
-    this.#afterChange()
+    if (this.isRunning) this.#play((round) => round.leave(leaving))
+    else this.emit('change')
   }
 
   /**
    * Starts a round, or a new one after the last has ended.
-   * Returns false if the request does not come from the host, or a round is running.
+   * Returns false if the request does not come from the host, a round is running, or it fails.
    */
   start(requestedBy: string, mode: GameMode = 'classic'): boolean {
     if (this.host?.id !== requestedBy || this.isRunning) return false
-    const sequence = new PieceSequence(this.#random)
-    const round =
-      mode === 'towers'
-        ? new TowersRound(this.#players, sequence)
-        : new ClassicRound(this.#players, sequence, TICK_MS[mode])
+    const round = this.#createRound(mode)
+    if (!round) return false
     this.#round = round
     this.#mode = mode
-    this.#loop.start(round.tickMs, () => {
-      round.tick()
-      this.#afterChange()
-    })
+    this.#loop.start(round.tickMs, () => this.#play((current) => current.tick()))
     this.emit('change')
     return true
   }
@@ -104,18 +101,53 @@ export class Game extends EventEmitter<GameEvents> {
   input(id: string, input: Input): void {
     const player = this.#find(id)
     if (!this.isRunning || !player || !this.isPlaying(player)) return
-    this.#round?.input(player, input)
-    this.#afterChange()
+    this.#play((round) => round.input(player, input))
   }
 
-  #afterChange(): void {
-    const result = this.isRunning ? (this.#round?.result ?? null) : null
-    if (result) {
-      this.#loop.stop()
-      this.#round?.end()
+  #createRound(mode: GameMode): Round | null {
+    try {
+      const sequence = new PieceSequence(this.#random)
+      return mode === 'towers'
+        ? new TowersRound(this.#players, sequence)
+        : new ClassicRound(this.#players, sequence, TICK_MS[mode])
+    } catch (error) {
+      console.error('Could not start a round', error)
+      return null
     }
+  }
+
+  /** Every step of a running round goes through here: a tick, an input or a player leaving. */
+  #play(step: (round: Round) => void): void {
+    const round = this.#round
+    if (!round) return
+    const result = this.#resultAfter(step, round)
+    if (result) this.#stop(round)
     this.emit('change')
     if (result) this.emit('over', result)
+  }
+
+  /**
+   * An error that nobody catches would end the process, and with it every other room.
+   * So it ends this round only, without a winner.
+   */
+  #resultAfter(step: (round: Round) => void, round: Round): RoundResult | null {
+    try {
+      step(round)
+      return round.result
+    } catch (error) {
+      console.error('A round was stopped by an error', error)
+      return { winner: null, seconds: null }
+    }
+  }
+
+  #stop(round: Round): void {
+    this.#loop.stop()
+    try {
+      round.end()
+    } catch (error) {
+      // After a physics error, freeing the physics world can fail too.
+      console.error('Could not clean up a round', error)
+    }
   }
 
   #find(id: string): Player | undefined {

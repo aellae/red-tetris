@@ -5,7 +5,10 @@ import { GAME_MODES, type GameMode, INPUTS, type Input, type JoinRequest } from 
 
 const NAME = /^[\p{L}\p{N}_-]{1,16}$/u
 
-/** Static files live under /assets, so a room with that name could never be opened. */
+/**
+ * Static files live under /assets, so a room with that name could never be opened.
+ * In lowercase, because Express ignores case in paths: /Assets is the same place.
+ */
 const RESERVED_ROOMS = ['assets']
 
 const isName = (value: unknown): value is string => typeof value === 'string' && NAME.test(value)
@@ -13,7 +16,7 @@ const isName = (value: unknown): value is string => typeof value === 'string' &&
 export function parseJoinRequest(value: unknown): JoinRequest | null {
   if (typeof value !== 'object' || value === null) return null
   const { room, player } = value as Record<string, unknown>
-  if (!isName(room) || !isName(player) || RESERVED_ROOMS.includes(room)) return null
+  if (!isName(room) || !isName(player) || RESERVED_ROOMS.includes(room.toLowerCase())) return null
   return { room, player }
 }
 

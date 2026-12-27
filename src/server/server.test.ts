@@ -13,9 +13,11 @@ import type {
   ServerToClientEvents,
   TowerState,
 } from '../shared/protocol.ts'
-import type { Lobby } from './Lobby.ts'
+import { MAX_PLAYERS } from './Game.ts'
+import { INPUTS_PER_SECOND, type Lobby, MAX_ROOMS } from './Lobby.ts'
 import type { ScoreStore } from './ScoreStore.ts'
 import { startServer } from './server.ts'
+import { Tower } from './Tower.ts'
 
 let port: number
 let lobby: Lobby
@@ -127,9 +129,28 @@ describe('joining', () => {
     ['a name that is too long', { room: 'pond', player: 'a'.repeat(17) }],
     ['forbidden characters', { room: 'pond', player: '<b>' }],
     ['a reserved room', { room: 'assets', player: 'duck' }],
+    ['a reserved room in other letters', { room: 'Assets', player: 'duck' }],
   ])('refuses %s', async (_case, request) => {
     expect(await newClient().join(request)).toEqual({ ok: false, reason: 'invalid-name' })
     expect(lobby.rooms).toEqual([])
+  })
+
+  it('refuses a player too many', async () => {
+    for (let i = 0; i < MAX_PLAYERS; i++) await joined('pond', `duck${i}`)
+    expect(await newClient().join({ room: 'pond', player: 'pig' })).toEqual({
+      ok: false,
+      reason: 'room-full',
+    })
+  })
+
+  it('refuses a room too many, but still lets players into existing ones', async () => {
+    await Promise.all(Array.from({ length: MAX_ROOMS }, (_, i) => joined(`pond${i}`, 'duck')))
+    const pig = newClient()
+    expect(await pig.join({ room: 'farm', player: 'pig' })).toEqual({
+      ok: false,
+      reason: 'server-full',
+    })
+    expect(await pig.join({ room: 'pond0', player: 'pig' })).toEqual({ ok: true })
   })
 
   it('passes the host role on, and deletes the room when it is empty', async () => {
@@ -190,6 +211,40 @@ describe('playing', () => {
     expect(duck.seen.room?.isRunning).toBe(false)
     duck.socket.emit('game:start', 'classic')
     await vi.waitFor(() => expect(pig.seen.room?.isRunning).toBe(true))
+  })
+
+  it('drops a flood of inputs, then listens again', async () => {
+    const duck = await joined('pond', 'duck')
+    await start('classic', duck)
+    const before = duck.seen.gameStates
+    for (let i = 0; i < 5000; i++) duck.socket.emit('game:input', i % 2 ? 'left' : 'right')
+    await duck.join({})
+    // Some tokens come back while the flood is handled, so the number is not exact.
+    expect(duck.seen.gameStates - before).toBeLessThan(INPUTS_PER_SECOND * 5)
+
+    await vi.waitFor(() => {
+      duck.socket.emit('game:input', 'hardDrop')
+      expect(duck.seen.game!.score).toBeGreaterThan(0)
+    })
+  })
+
+  it('keeps the other rooms going when one round fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => log.mockRestore())
+    const duck = await joined('pond', 'duck')
+    const cow = await joined('farm', 'cow')
+    await start('classic', cow)
+    const tick = vi.spyOn(Tower.prototype, 'tick').mockImplementation(() => {
+      throw new Error('physics')
+    })
+    onTestFinished(() => tick.mockRestore())
+    duck.socket.emit('game:start', 'towers')
+    await vi.waitFor(() => expect(duck.seen.winner).toBeNull())
+    expect(duck.seen.room?.isRunning).toBe(false)
+
+    cow.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(cow.seen.game?.score).toBeGreaterThan(0))
+    expect(cow.seen.room?.isRunning).toBe(true)
   })
 
   it('survives messages that make no sense', async () => {

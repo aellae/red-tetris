@@ -9,9 +9,13 @@ import { Game } from './Game.ts'
 import { GameBroadcaster, type GameServer } from './GameBroadcaster.ts'
 import { GameError } from './GameError.ts'
 import type { ScoreStore } from './ScoreStore.ts'
+import { RateLimiter } from './RateLimiter.ts'
 import { isGameMode, isInput, parseJoinRequest } from './validation.ts'
 
 const LEADERBOARD_SIZE = 10
+export const MAX_ROOMS = 100
+/** Well above what a held key sends, which is about 30 per second. */
+export const INPUTS_PER_SECOND = 100
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>
 
@@ -34,6 +38,7 @@ export class Lobby {
   #welcome(socket: GameSocket): void {
     /** The game this socket plays in. A socket joins one room at most. */
     let game: Game | null = null
+    const inputLimit = new RateLimiter(INPUTS_PER_SECOND)
 
     socket.emit('leaderboard', this.#scores.top(LEADERBOARD_SIZE))
 
@@ -50,7 +55,8 @@ export class Lobby {
     })
 
     socket.on('game:input', (input: unknown) => {
-      if (isInput(input)) game?.input(socket.id, input)
+      // Every input can cause an answer, so a flood of them is dropped before it costs anything.
+      if (inputLimit.allows() && isInput(input)) game?.input(socket.id, input)
     })
 
     socket.on('disconnect', () => game?.leave(socket.id))
@@ -59,7 +65,9 @@ export class Lobby {
   #join(id: string, request: unknown) {
     const names = parseJoinRequest(request)
     if (!names) return refuse('invalid-name')
-    const game = this.#games.get(names.room) ?? this.#create(names.room)
+    const existing = this.#games.get(names.room)
+    if (!existing && this.#games.size >= MAX_ROOMS) return refuse('server-full')
+    const game = existing ?? this.#create(names.room)
     try {
       game.join(id, names.player)
       return { ok: true, game } as const

@@ -167,7 +167,9 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 
 The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The server checks everything a client sends and ignores or refuses what is invalid. State is only sent to a player when it differs from what they were last sent.
 
-Room and player names take 1 to 16 letters, digits, hyphens or underscores. `assets` is not available as a room name.
+Room and player names take 1 to 16 letters, digits, hyphens or underscores. `assets` is not available as a room name, in upper or lower case.
+
+To keep one client from overloading the server, a room takes at most 8 players, there can be 100 rooms at once, and each player can send 100 inputs per second. Joining beyond a limit is refused with a reason, and extra inputs are ignored. If an error happens in a round, it is logged and only that round ends, without a winner.
 
 The page connects by WebSocket from the start, without socket.io's usual HTTP phase. Closing the connection counts as leaving the room, and a connection that goes silent is closed after about 10 seconds. A room is deleted when its last player leaves.
 

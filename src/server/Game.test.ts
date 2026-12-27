@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ClassicRound } from './ClassicRound.ts'
 import { Game, TICK_MS } from './Game.ts'
 import { PieceSequence } from './PieceSequence.ts'
 
@@ -174,5 +175,41 @@ describe('a round', () => {
     game.leave('duck')
     expect(game.isRunning).toBe(false)
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('an error in the rules', () => {
+  const fail = () => {
+    throw new Error('broken')
+  }
+
+  it.each([
+    ['a tick', 'tick', () => vi.advanceTimersByTime(TICK_MS.classic)],
+    ['an input', 'input', (game: Game) => game.input('duck', 'left')],
+    ['a player leaving', 'leave', (game: Game) => game.leave('pig')],
+  ] as const)('during %s ends the round without a winner', (_case, method, act) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { game, over } = gameWith('duck', 'pig')
+    game.start('duck')
+    const broken = vi.spyOn(ClassicRound.prototype, method).mockImplementation(fail)
+    // Cleaning up after an error can fail as well.
+    const end = vi.spyOn(ClassicRound.prototype, 'end').mockImplementation(fail)
+    act(game)
+    expect(over).toHaveBeenCalledExactlyOnceWith({ winner: null, seconds: null })
+    expect(vi.getTimerCount()).toBe(0)
+    expect(log).toHaveBeenCalledTimes(2)
+
+    broken.mockRestore()
+    end.mockRestore()
+    expect(game.start('duck')).toBe(true)
+  })
+
+  it('while starting leaves the room as it was', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { game } = gameWith('duck')
+    vi.spyOn(PieceSequence.prototype, 'at').mockImplementation(fail)
+    expect(game.start('duck')).toBe(false)
+    expect(game.isRunning).toBe(false)
+    expect(log).toHaveBeenCalledOnce()
   })
 })

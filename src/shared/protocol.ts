@@ -8,7 +8,13 @@ export const GAME_MODES = ['classic', 'invisible', 'gravity', 'towers'] as const
 export type GameMode = (typeof GAME_MODES)[number]
 
 export type JoinRequest = Readonly<{ room: string; player: string }>
-export type JoinRefusal = 'invalid-name' | 'name-taken' | 'already-running' | 'already-joined'
+export type JoinRefusal =
+  | 'invalid-name'
+  | 'name-taken'
+  | 'already-running'
+  | 'already-joined'
+  | 'room-full'
+  | 'server-full'
 export type JoinReply = Readonly<{ ok: true } | { ok: false; reason: JoinRefusal }>
 
 export type RoomState = Readonly<{

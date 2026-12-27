@@ -17,6 +17,8 @@ const REFUSALS: Readonly<Record<JoinRefusal, string>> = {
   'name-taken': 'Someone in this room already has that name.',
   'already-running': 'A game is running. You can join when it ends.',
   'already-joined': 'You are already in a room.',
+  'room-full': 'This room is full.',
+  'server-full': 'There are too many rooms open. Try again later, or join an existing one.',
 }
 
 const Refusal = ({ reason }: { reason: JoinRefusal }) => {
