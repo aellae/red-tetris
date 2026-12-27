@@ -13,9 +13,6 @@
 :root {
   --outline: #6b4a2f;
   --surface: #fffdfb;
-  
-  /* Shows on the light cards and on the dark page of invisible mode. */
-  --focus: #4189d4;
 
   --error: #b3372f;
   --error-surface: #fdecea;
@@ -80,6 +77,9 @@
 }
 
 body {
+  /* Buttons already show that they are pressed, without the browser's own flash on touch screens. */
+  -webkit-tap-highlight-color: transparent;
+
   background: var(--page-pattern), var(--page);
   color: var(--page-text);
   font-family: 'Nunito', ui-rounded, system-ui, sans-serif;
@@ -119,10 +119,24 @@ button:disabled {
   cursor: default;
 }
 
-/* One focus ring for everything. Outside the border, so it shows on any colour. */
-:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+/* One focus ring for everything, outside the border. The brown line shows on the light cards, and the
+   yellow band on the dark page of invisible mode. */
+:focus-visible,
+label:has(:focus-visible) {
+  outline: 2px solid var(--outline);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--selected);
+}
+
+/* A radio button is inside its label, which shows the ring instead. */
+label :focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+::selection {
+  background: var(--selected);
+  color: var(--outline);
 }
 
 /* For things that appear on their own, like the result of a round. */

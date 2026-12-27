@@ -16,11 +16,6 @@
   background: var(--tint);
 }
 
-.option:has(:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
 .option input {
   width: 1.1rem;
   height: 1.1rem;
@@ -29,7 +24,6 @@
   background: var(--surface);
   appearance: none;
   cursor: inherit;
-  outline: none;
 }
 
 .option input:checked {

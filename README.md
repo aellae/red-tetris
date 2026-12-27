@@ -119,7 +119,7 @@ In towers mode, inspired by Tricky Towers, pieces have real physics: they land o
 
 ### Leaderboard (bonus)
 
-Each mode has its own 10 best scores of all rooms, because the modes are not equally hard. They are shown on the home page and between rounds, where the list starts on the mode just played. They are kept in an SQLite file.
+Each mode has its own 10 best scores of all rooms, because the modes are not equally hard. They are shown on the home page and between rounds, where the list starts on the mode just played. The mode is picked with four small pictures and not a `<select>`, because the system draws the open list of a `<select>` in its own style. They are kept in an SQLite file.
 
 When a round ends, the score of everyone still in the room is saved, unless it is 0. Towers mode has no points, so it ranks the winners' times instead, fastest first. A win because everyone else left has no time and is not saved. There are no accounts, so the same name can appear several times.
 

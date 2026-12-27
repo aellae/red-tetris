@@ -1,29 +1,68 @@
 /* The rows below the choice of mode take the free height, when there is some. */
 .leaderboard {
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
   align-content: stretch;
 }
 
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: none;
+
+  /* The animals grow with the card, which is wider on the home page. */
+  container-type: inline-size;
+}
+
+/* A picture for each mode. The name of the picked one is below them. */
 .mode {
-  width: 100%;
-  padding: 0.375rem 2rem 0.375rem 0.75rem;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
   border: 2px solid var(--outline);
-  border-radius: min(var(--radius), 12px);
-
-  /* Our own arrow, because the browser's doesn't match the rest. */
-  background:
-    linear-gradient(45deg, transparent 50%, var(--outline) 50%) right 17px center / 7px 7px
-      no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--outline) 50%) right 11px center / 7px 7px
-      no-repeat,
-    var(--surface);
-  color: inherit;
-
-  /* Safari on iPhone zooms in on fields with smaller text. */
-  font-size: 1rem;
-  font-family: inherit;
-  appearance: none;
+  border-radius: 12px;
   cursor: pointer;
+}
+
+.mode > :first-child {
+  --square: 4.3cqw;
+}
+
+/* Covers the picture, so that it is still there for the mouse and for screen readers. */
+.mode input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  cursor: inherit;
+}
+
+.mode:not(:has(:checked)) {
+  opacity: 0.5;
+}
+
+/* Touch screens would keep the hover look after a tap. */
+@media (hover: hover) {
+  .mode:hover {
+    opacity: 1;
+  }
+}
+
+.mode:has(:checked) {
+  translate: 0 -2px;
+}
+
+/* The focus ring needs the shadow for its yellow band. */
+.mode:has(:checked):not(:has(:focus-visible)) {
+  box-shadow: 0 3px 0 var(--outline);
+}
+
+.picked {
+  font-weight: bold;
+  text-align: center;
 }
 
 .empty {

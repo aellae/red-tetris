@@ -117,11 +117,11 @@ describe('home page', () => {
         towers: [{ name: 'cow', score: 42.5 }],
       }),
     )
-    const choose = (mode: string) =>
-      fireEvent.change(screen.getByLabelText('Show best scores for'), { target: { value: mode } })
-    choose('towers')
+    const choose = (mode: string) => fireEvent.click(screen.getByRole('radio', { name: mode }))
+    expect(screen.getByRole('radio', { name: 'Classic' })).toBeChecked()
+    choose('Towers')
     expect(screen.getByRole('listitem')).toHaveTextContent('cow 42.5 s')
-    choose('gravity')
+    choose('Heavy gravity')
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
     expect(screen.getByText(/No scores yet/)).toBeInTheDocument()
   })

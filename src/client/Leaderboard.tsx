@@ -4,6 +4,7 @@ import { isRace } from '../shared/score.ts'
 import { AnimalPicture } from './AnimalPicture.tsx'
 import cardStyles from './Card.module.css'
 import styles from './Leaderboard.module.css'
+import { ModeBadge } from './ModeBadge.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { useAppSelector } from './store.ts'
 
@@ -17,18 +18,22 @@ export const Leaderboard = ({ initialMode = 'classic' }: Props) => {
   return (
     <section className={`${cardStyles.card} ${styles.leaderboard}`}>
       <h3 id="leaderboard">Best scores</h3>
-      <select
-        className={styles.mode}
-        aria-label="Show best scores for"
-        value={mode}
-        onChange={(event) => setMode(event.target.value as GameMode)}
-      >
+      {/* Not a <select>: the system draws its open list, so it can't have our look. */}
+      <fieldset className={styles.modes} aria-label="Show best scores for">
         {GAME_MODES.map((option) => (
-          <option key={option} value={option}>
-            {MODE_TEXTS[option].name}
-          </option>
+          <label key={option} className={styles.mode} title={MODE_TEXTS[option].name}>
+            <ModeBadge mode={option} isScene />
+            <input
+              type="radio"
+              name="leaderboard"
+              aria-label={MODE_TEXTS[option].name}
+              checked={option === mode}
+              onChange={() => setMode(option)}
+            />
+          </label>
         ))}
-      </select>
+      </fieldset>
+      <p className={styles.picked}>{MODE_TEXTS[mode].name}</p>
       {entries.length === 0 && (
         <div className={styles.empty}>
           <span className={styles.rabbit}>
