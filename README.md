@@ -1,0 +1,142 @@
+# Red Tetris
+
+An online multiplayer Tetris written entirely in TypeScript, with pastel animal pieces. Players in a room get the same sequence of pieces, clearing lines sends penalty rows to opponents, and the last player standing wins.
+
+This is a 42 school project, based on version 5.4 of the subject.
+
+> **Status:** the project setup is done, but the game is not playable yet. See the [roadmap](#roadmap).
+
+## Getting started
+
+### With Docker
+
+```sh
+cp .env.example .env
+docker compose up --build
+```
+
+### With npm
+
+Requires Node.js 26.
+
+```sh
+cp .env.example .env
+npm install
+npm run build
+npm start
+```
+
+Then open `http://localhost:3000/<room>/<player_name>`, for example <http://localhost:3000/pond/duck>. To play against someone, open the same room with a different player name.
+
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Runs server and client with hot reload. Open the address Vite prints, normally <http://localhost:5173> |
+| `npm run build` | Type-checks, then builds `index.html` and `bundle.js`. The server needs no build: Node.js runs its TypeScript directly |
+| `npm start` | Runs the production build |
+| `npm test` | Runs the unit tests |
+| `npm run coverage` | Runs the tests and fails if coverage is below the required levels |
+| `npm run lint` | Runs ESLint |
+
+### Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP and socket.io port |
+| `DB_PATH` | `./data/scores.db` | Leaderboard file (bonus) |
+
+`.env` is ignored by git. Only `.env.example` is committed.
+
+## How to play
+
+| Key | Action |
+| --- | --- |
+| ← / → | Move the piece |
+| ↑ | Rotate |
+| ↓ | Soft drop |
+| Space | Hard drop |
+
+- The first player in a room is the host, who starts and restarts the game. If the host leaves, the player who has been there longest takes over.
+- Nobody can join while a game is running.
+- Each field is 10 columns by 20 rows. Pieces fall at a constant speed.
+- A piece that lands locks on the next tick, which leaves a moment for a last adjustment.
+- Clearing `n` lines at once adds `n - 1` indestructible rows to the bottom of every opponent's field.
+- You see each opponent's name and spectrum, which is the height of each of their columns, updated live.
+- With several players, the game ends when one remains. A solo game ends when a new piece no longer fits.
+
+## Architecture
+
+```
+ Browser (React + Redux)                     Node.js server
+┌────────────────────────┐   inputs     ┌─────────────────────────┐
+│ keyboard → socket.io   │ ───────────► │ Game ─ Player ─ Piece   │
+│                        │              │   │                     │
+│ components ← store     │ ◄─────────── │   └► pure board engine  │
+└────────────────────────┘  game state  └─────────────────────────┘
+```
+
+**The server decides everything.** It runs the game loop, applies inputs, detects collisions and sends out the resulting state. The browser only sends key actions and draws what it receives, so clients cannot cheat or drift out of sync. The cost is that each input takes one network round trip to appear.
+
+| Folder | Contents | Style |
+| --- | --- | --- |
+| `src/client` | React components, Redux store, socket and keyboard handling | Functional, no `this` |
+| `src/server` | HTTP server, socket handlers, `Game`, `Player` and `Piece` classes | Object-oriented |
+| `src/shared` | Board and piece engine, protocol types, constants | Pure functions, no `this` |
+
+### Stack
+
+| Area | Choice |
+| --- | --- |
+| Language | TypeScript |
+| Client | React, Redux Toolkit, React Router, CSS Modules |
+| Server | Node.js, Express, socket.io |
+| Build and tests | Vite, Vitest, React Testing Library |
+
+### Network protocol
+
+HTTP serves only `index.html`, `bundle.js` and static assets. Everything else goes through socket.io.
+
+| Direction | Event | Payload |
+| --- | --- | --- |
+| Client → server | `room:join` | Room and player name. The reply is success or a reason for refusal |
+| Client → server | `game:start` | Game mode. Host only, also used to restart |
+| Client → server | `game:input` | `left`, `right`, `rotate`, `softDrop` or `hardDrop` |
+| Server → client | `room:state` | Players, host, and whether a game is running |
+| Server → client | `game:state` | The player's own board, current piece and next piece |
+| Server → client | `game:spectrums` | Column heights of each opponent |
+| Server → client | `game:over` | Winner, if there is one |
+
+Closing the connection counts as leaving the room. A room is deleted when its last player leaves.
+
+### Pieces and artwork
+
+Rotations follow the table in the subject. Each piece is drawn as a whole animal while it is intact. When a line clear cuts it, the remaining cells become plain blocks of the same colour.
+
+Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, SVG and `<table>`.
+
+## Testing
+
+`npm run coverage` enforces the subject's minimums: 70% of statements, functions and lines, and 50% of branches.
+
+## Roadmap
+
+### Mandatory
+
+- [x] Project setup: build, tests, lint, Docker
+- [ ] Board and piece engine, with tests
+- [ ] `Game`, `Player` and `Piece` classes, and the server loop
+- [ ] Rooms: joining by URL, host role, start and restart
+- [ ] Client: board, controls, lobby, game over
+- [ ] Multiplayer: spectrums, penalty rows, winner
+- [ ] Animal artwork
+
+### Bonus
+
+Started only when the mandatory part is complete and working.
+
+- [ ] **Scoring:** points for lines cleared and drops
+- [ ] **Leaderboard:** scores saved in SQLite
+- [ ] **Game modes:** invisible pieces and increased gravity, chosen by the host
+- [ ] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
+- [ ] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, so they can tilt, slide and fall off a narrow base, and the first stable tower to reach the target height wins

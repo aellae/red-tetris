@@ -1,0 +1,12 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: #fdeeea;
+  color: #6b4a2f;
+  font-family: ui-rounded, 'Nunito', system-ui, sans-serif;
+}

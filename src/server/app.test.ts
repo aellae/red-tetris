@@ -1,0 +1,43 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createApp } from './app.ts'
+
+let clientDir: string
+let server: Server
+let baseUrl: string
+
+beforeAll(async () => {
+  clientDir = await mkdtemp(path.join(tmpdir(), 'red-tetris-'))
+  await writeFile(path.join(clientDir, 'index.html'), '<title>Red Tetris</title>')
+  await writeFile(path.join(clientDir, 'bundle.js'), '// bundle')
+  server = createServer(createApp(clientDir))
+  await new Promise<void>((resolve) => server.listen(0, resolve))
+  baseUrl = `http://localhost:${(server.address() as AddressInfo).port}`
+})
+
+afterAll(async () => {
+  await new Promise((resolve) => server.close(resolve))
+  await rm(clientDir, { recursive: true })
+})
+
+describe('createApp', () => {
+  it.each(['/', '/pond/duck'])('serves the client page at %s', async (url) => {
+    const response = await fetch(baseUrl + url)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('Red Tetris')
+  })
+
+  it('serves bundle.js as JavaScript', async () => {
+    const response = await fetch(`${baseUrl}/bundle.js`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toContain('javascript')
+  })
+
+  it.each(['/pond', '/assets/missing.png'])('answers 404 at %s', async (url) => {
+    expect((await fetch(baseUrl + url)).status).toBe(404)
+  })
+})

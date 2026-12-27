@@ -1,0 +1,82 @@
+# Red Tetris
+
+42 school project: networked multiplayer Tetris. `en.subject.pdf` is the source of truth. `README.md` has the architecture, protocol, scripts and roadmap; update it when any of those change.
+
+## Working together
+
+- Build in small steps, following the README roadmap. Explain the key idea and trade-offs of each step: the user has to defend this code at peer evaluation.
+- Ask before adding a dependency or changing a decision recorded here or in the README.
+- Don't start bonuses until the mandatory part is complete and working. They aren't graded otherwise.
+- Tick roadmap items only when they work and are tested.
+
+## Hard rules from the subject
+
+Breaking one of these can fail the project.
+
+- No `this` in `src/client` or `src/shared`, except in custom `Error` subclasses.
+- Board and piece logic is pure functions: no mutation of arguments, no I/O, no clock, no `Math.random()`. Pass time and randomness in.
+- Server code is object-oriented, with at least the classes `Game`, `Player` and `Piece`.
+- No canvas, no SVG (including inline, files, data URIs and icon libraries), no `<table>`, no jQuery or direct DOM manipulation. Lay out with grid or flexbox.
+- The client is a single-page app. The server serves `index.html` and a JS file named exactly `bundle.js`, so the build must not hash that name or split chunks.
+- Games are joined at `/<room>/<player_name>`.
+- Coverage: at least 70% statements, functions and lines, 50% branches.
+- Never commit secrets or `.env`. Commit `.env.example` with safe values.
+- Avoid outdated libraries. This is why we don't use the supplied boilerplate.
+
+## Architecture
+
+- `src/shared`: pure engine, protocol types, constants. Imports nothing from client or server.
+- `src/server`: Express, socket.io, classes. The classes hold state and call the shared engine; they don't reimplement its logic.
+- `src/client`: React function components, Redux Toolkit, CSS Modules. Renders server state and sends inputs. It never computes game outcomes.
+- The server is authoritative. Validate every client payload at runtime, because TypeScript types don't protect the socket boundary.
+- Type both socket.io ends with the event maps in `src/shared`.
+- Each `Game` owns its piece sequence, which all its players read by index. Players must get identical pieces and spawn positions, even at different times.
+- Static files are matched before the `/<room>/<player_name>` fallback. Reserve room names that would collide with asset paths or `socket.io`.
+- Keep the game loop independent of mode rules, so towers mode can supply its own engine.
+
+## Game rules
+
+From the subject:
+
+- Field 10×20, constant fall speed. A piece that touches the pile locks on the next tick, not immediately.
+- Clearing `n` lines sends `n - 1` indestructible rows to each opponent. These rows can never be cleared.
+- Rotation states follow the subject's table (page 6).
+- Spectrum is the height of the highest block in each column.
+- No joining during a game. If the host leaves, another player becomes host.
+- Multiplayer ends when one player remains. Solo ends on top-out.
+
+Our interpretation, where the subject is silent:
+
+- A rotation that would collide is refused. No wall kicks.
+- Hard drop locks immediately.
+- The new host is the player who joined earliest.
+- A name already used in the room is refused.
+- If the last players top out on the same tick, the game is a draw.
+- A disconnect counts as leaving. There is no reconnection.
+
+## Artwork
+
+- Style reference: `912c092c8fc0c47f46844b96bbd24896.jpg` (pastel, brown outlines, simple faces). It is someone else's art: draw our own and don't ship it in the game.
+- PNG and CSS only.
+- Locked cells store the piece kind, rotation and a piece id. A piece is intact while all four of its cells remain: draw it as one animal. Otherwise draw its cells as plain blocks in the same colour.
+
+## Bonus notes
+
+- Leaderboard: prefer Node's built-in `node:sqlite`. Deliver scores over socket.io, not a new HTTP route.
+- flyd: limited to the client's keyboard and socket streams, which feed Redux. Redux stays the only state store.
+- Towers mode: the physics engine runs on the server, wrapped in a class, since it is stateful. The client positions pieces with CSS transforms. Rapier 2D is the leading candidate; confirm with the user first.
+
+## Commands
+
+See the README for the full list.
+
+- `npm run dev`, `npm run build`, `npm test`, `npm run coverage`, `npm run lint`
+- One test file: `npx vitest run <path>`
+
+Tooling constraints:
+
+- Node runs the server's TypeScript directly, so relative imports need the `.ts` extension, and enums, namespaces and constructor parameter properties are not allowed.
+- TypeScript stays on 6.0 until `typescript-eslint` supports 7.
+- ESLint enforces the bans on `this`, forbidden elements and impure shared code. Don't disable those rules.
+
+Before calling a step done, run lint, build and coverage.

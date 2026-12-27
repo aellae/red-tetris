@@ -1,0 +1,6 @@
+services:
+  red-tetris:
+    build: .
+    init: true
+    ports:
+      - "${PORT:-3000}:3000"

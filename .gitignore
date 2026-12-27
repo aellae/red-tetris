@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+data/
+.env
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Style reference only: not our artwork, so not published
+912c092c8fc0c47f46844b96bbd24896.jpg
