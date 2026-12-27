@@ -2,12 +2,14 @@ import { useEffect } from 'react'
 import { useParams } from 'react-router'
 import type { JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin } from './actions.ts'
+import cardStyles from './Card.module.css'
 import { Field } from './Field.tsx'
 import { HostControls } from './HostControls.tsx'
 import { KeyLegend } from './KeyLegend.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
 import { MODE_TEXTS } from './modes.ts'
 import { Opponents } from './Opponents.tsx'
+import { Players } from './Players.tsx'
 import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
 import { TowerField } from './TowerField.tsx'
@@ -26,7 +28,9 @@ const Refusal = ({ reason }: { reason: JoinRefusal }) => {
   const dispatch = useAppDispatch()
   return (
     <>
-      <p role="alert">{REFUSALS[reason]}</p>
+      <p role="alert" className={`${cardStyles.card} ${cardStyles.error}`}>
+        {REFUSALS[reason]}
+      </p>
       {reason !== 'invalid-name' && (
         <button type="button" onClick={() => dispatch(requestJoin())}>
           Try again
@@ -44,25 +48,32 @@ const Lobby = () => {
 
   return (
     <div className={styles.lobby}>
-      <ul className={styles.players} aria-label="Players">
-        {room.players.map(({ name }) => (
-          <li key={name}>
-            {name}
-            {name === room.host && ' (host)'}
-            {name === request?.player && ' (you)'}
-          </li>
-        ))}
-      </ul>
-      {result && <p>{result.winner ? `${result.winner} wins!` : 'Game over'}</p>}
-      {result && result.seconds !== null && <p>Time: {result.seconds.toFixed(1)} s</p>}
-      {room.isRunning && !isPlaying && <p>You’re out! Waiting for the round to end</p>}
-      {room.isRunning && <p>Mode: {MODE_TEXTS[room.mode].name}</p>}
-      {!room.isRunning && isHost && (
-        <HostControls lastMode={room.mode} isRestart={result !== null} />
-      )}
-      {!room.isRunning && !isHost && <p>Waiting for {room.host} to start</p>}
-      <KeyLegend />
-      {!room.isRunning && <Leaderboard />}
+      <div className={styles.people}>
+        <Players />
+        <KeyLegend />
+      </div>
+      <div className={styles.panel}>
+        {(result || room.isRunning) && (
+          <section className={cardStyles.card}>
+            {result && (
+              <p className={styles.result}>
+                {result.winner ? `${result.winner} wins!` : 'Game over'}
+              </p>
+            )}
+            {result && result.seconds !== null && <p>Time: {result.seconds.toFixed(1)} s</p>}
+            {room.isRunning && !isPlaying && <p>You’re out! Waiting for the round to end</p>}
+            {room.isRunning && <p>Mode: {MODE_TEXTS[room.mode].name}</p>}
+            {room.isRunning && <p>{MODE_TEXTS[room.mode].description}</p>}
+          </section>
+        )}
+        {!room.isRunning && isHost && (
+          <HostControls lastMode={room.mode} isRestart={result !== null} />
+        )}
+        {!room.isRunning && !isHost && (
+          <p className={cardStyles.card}>Waiting for {room.host} to start</p>
+        )}
+        {!room.isRunning && <Leaderboard />}
+      </div>
     </div>
   )
 }
@@ -83,7 +94,11 @@ export const Room = () => {
   return (
     <section className={styles.room}>
       <h2>{room}</h2>
-      {status === 'connecting' && <p role="status">Connecting…</p>}
+      {status === 'connecting' && (
+        <p role="status" className={cardStyles.card}>
+          Connecting…
+        </p>
+      )}
       {refusal && <Refusal reason={refusal} />}
       {status === 'joined' && (
         <div className={styles.columns}>

@@ -1,12 +1,17 @@
-.leaderboard {
+.empty {
   display: grid;
-  gap: 0.5rem;
-  width: 14rem;
-  padding: 0.75rem;
-  border: 3px solid var(--outline);
-  border-radius: 12px;
-  background: #fffdfb;
+  gap: 0.75rem;
+  justify-items: center;
+  padding-block: 0.75rem;
   text-align: center;
+}
+
+.rabbit {
+  --square: 2rem;
+
+  position: relative;
+  width: calc(var(--square) * 2);
+  height: calc(var(--square) * 2);
 }
 
 .entries {

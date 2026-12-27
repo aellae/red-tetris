@@ -11,17 +11,37 @@
   justify-content: center;
 }
 
-.lobby {
+.lobby,
+.people,
+.panel {
   display: grid;
   gap: 1rem;
   align-content: start;
   width: 14rem;
 }
 
-.players {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
+.result {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+/* With enough width the players and keys move to the left, so the field is in the middle. */
+@media (width >= 1240px) {
+  /* The opponents shrink to fewer columns instead of pushing a card to the next row. */
+  .columns {
+    flex-wrap: nowrap;
+  }
+
+  .people,
+  .panel {
+    flex: none;
+  }
+
+  .lobby {
+    display: contents;
+  }
+
+  .people {
+    order: -1;
+  }
 }

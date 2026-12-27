@@ -24,10 +24,6 @@
     font-size: 1.5rem;
     touch-action: none;
   }
-
-  .controls button:active {
-    background: #f3d95c;
-  }
 }
 
 /* A phone on its side has no height to spare, but plenty of width. */

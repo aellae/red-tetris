@@ -15,31 +15,31 @@
 }
 
 .square[data-square='I'] {
-  --fill: #cfe3a1;
+  --fill: var(--fill-I);
 }
 
 .square[data-square='J'] {
-  --fill: #b9d9f5;
+  --fill: var(--fill-J);
 }
 
 .square[data-square='L'] {
-  --fill: #fbeb8f;
+  --fill: var(--fill-L);
 }
 
 .square[data-square='O'] {
-  --fill: #f9c6d0;
+  --fill: var(--fill-O);
 }
 
 .square[data-square='S'] {
-  --fill: #bdeadd;
+  --fill: var(--fill-S);
 }
 
 .square[data-square='T'] {
-  --fill: #fbc58a;
+  --fill: var(--fill-T);
 }
 
 .square[data-square='Z'] {
-  --fill: #d9c4ee;
+  --fill: var(--fill-Z);
 }
 
 .square[data-square='penalty'] {

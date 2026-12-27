@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { GAME_MODES, type GameMode } from '../shared/protocol.ts'
 import { startGame } from './actions.ts'
+import cardStyles from './Card.module.css'
 import styles from './HostControls.module.css'
 import { MODE_TEXTS } from './modes.ts'
 import { useAppDispatch } from './store.ts'
@@ -14,7 +15,7 @@ export const HostControls = ({ lastMode, isRestart }: Props) => {
 
   return (
     <>
-      <fieldset className={styles.modes}>
+      <fieldset className={`${cardStyles.card} ${styles.modes}`}>
         <legend>Mode</legend>
         {GAME_MODES.map((option) => (
           <label key={option} className={styles.mode}>

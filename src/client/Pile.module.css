@@ -1,0 +1,6 @@
+.pile {
+  position: relative;
+  flex: none;
+  width: calc(var(--square) * var(--width));
+  height: calc(var(--square) * var(--height));
+}

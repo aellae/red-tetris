@@ -1,5 +1,7 @@
 .field {
   display: flex;
+  flex: none;
+  max-width: 100%;
   flex-wrap: wrap;
   justify-content: center;
   gap: 1rem;
@@ -18,13 +20,21 @@
 .box {
   border: 3px solid var(--outline);
   border-radius: 12px;
-  background: #fffdfb;
+  background: var(--surface);
 }
 
 /* Hides the part of a turned piece that sticks out above the top row. */
 .board {
+  --dot: color-mix(in srgb, var(--fill-T) 60%, transparent);
+
+  position: relative;
   overflow: hidden;
   padding: 4px;
+
+  /* Faint dots where every second pair of columns and rows meet, to help line pieces up. */
+  background-image: radial-gradient(circle, var(--dot) 2px, transparent 3px);
+  background-origin: content-box;
+  background-size: calc(var(--square) * 2) calc(var(--square) * 2);
 }
 
 .box {
@@ -43,6 +53,12 @@
     padding: 0.5rem;
     text-align: center;
   }
+}
+
+.waiting {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
 }
 
 .score {

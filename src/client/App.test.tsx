@@ -84,12 +84,14 @@ describe('home page', () => {
     expect(socket.emit).not.toHaveBeenCalled()
 
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    expect(screen.getByText(/No scores yet/)).toBeInTheDocument()
     receive('leaderboard', [
       { name: 'pig', score: 300 },
       { name: 'pig', score: 50 },
     ])
     const entries = screen.getAllByRole('listitem').map((item) => item.textContent)
     expect(entries).toEqual(['pig 300', 'pig 50'])
+    expect(screen.queryByText(/No scores yet/)).not.toBeInTheDocument()
 
     unmount()
     expect(socket.disconnect).toHaveBeenCalledOnce()
@@ -117,15 +119,30 @@ describe('home page', () => {
   })
 
   it.each([
-    ['', 'duck'],
-    ['pond', ''],
-    ['pond', 'd.ck'],
-    ['a/b', 'duck'],
-    ['pond', 'a'.repeat(17)],
-  ])('does not submit room "%s" with name "%s"', (room, player) => {
+    ['', 'duck', 'Room', 'Enter a room.'],
+    ['pond', '', 'Your name', 'Enter your name.'],
+    ['pond', 'd.ck', 'Your name', /1 to 16 letters/],
+    ['a/b', 'duck', 'Room', /1 to 16 letters/],
+    ['pond', 'a'.repeat(17), 'Your name', /1 to 16 letters/],
+  ])('refuses room "%s" with name "%s" until it is corrected', (room, player, label, error) => {
     renderAt('/')
     fillIn(room, player)
-    expect(screen.getByLabelText('Room')).toBeInTheDocument()
+    const input = screen.getByLabelText(label)
+    expect(input).toHaveFocus()
+    expect(input).toBeInvalid()
+    expect(input).toHaveAccessibleDescription(error)
+
+    fireEvent.change(input, { target: { value: 'fine' } })
+    expect(input).toBeValid()
+    expect(input).not.toHaveAccessibleDescription()
+  })
+
+  it('shows every error at once, and starts at the first', () => {
+    renderAt('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }))
+    expect(screen.getByText('Enter a room.')).toBeInTheDocument()
+    expect(screen.getByText('Enter your name.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Room')).toHaveFocus()
   })
 })
 
@@ -199,6 +216,31 @@ describe('lobby', () => {
 
     receive('room:state', roomState({ mode: 'invisible' }))
     expect(screen.getByRole('radio', { name: /Invisible/ })).toBeChecked()
+  })
+
+  it('gives each player a different animal', () => {
+    renderJoined('/pond/duck')
+    const pictures = screen
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('img')?.dataset.animal)
+    expect(pictures).toEqual(['I', 'J'])
+  })
+
+  it('fills the empty board with animals until the first round starts', () => {
+    const { receive } = renderJoined('/pond/duck')
+    receive('game:state', gameState({ piece: null, nextKind: null }))
+    const pile = () =>
+      screen.getByRole('img', { name: 'Your board' }).parentElement!.querySelectorAll('img')
+    expect(pile()).toHaveLength(7)
+
+    receive('room:state', roomState(playing))
+    receive('game:state', gameState())
+    expect(pile()).toHaveLength(1)
+
+    receive('room:state', roomState())
+    receive('game:over', { winner: null, seconds: null })
+    receive('game:state', gameState({ piece: null, nextKind: null }))
+    expect(pile()).toHaveLength(0)
   })
 
   it('makes the others wait for the host', () => {

@@ -1,12 +1,16 @@
 .form {
   display: grid;
   gap: 0.75rem;
-  width: 14rem;
 }
 
 .field {
   display: grid;
-  gap: 0.25rem;
+
+  /* Leaves room for the focus ring. */
+  gap: 0.5rem;
+}
+
+.field label {
   font-weight: bold;
 }
 
@@ -15,10 +19,20 @@
   padding: 0.5rem;
   border: 3px solid var(--outline);
   border-radius: 12px;
-  background: #fffdfb;
+  background: var(--surface);
   color: inherit;
 
   /* Safari on iPhone zooms in on fields with smaller text. */
   font-size: 1rem;
   font-family: inherit;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--error);
+  background: var(--error-surface);
+}
+
+.error {
+  color: var(--error);
+  font-size: 0.85rem;
 }

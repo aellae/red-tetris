@@ -1,4 +1,5 @@
 import styles from './Field.module.css'
+import { Pile } from './Pile.tsx'
 import { Squares } from './Squares.tsx'
 import { useAppSelector } from './store.ts'
 import { TouchControls } from './TouchControls.tsx'
@@ -9,14 +10,22 @@ import { boardView, previewView } from './view.ts'
 export const Field = () => {
   const game = useAppSelector((state) => state.game)
   const isRunning = useAppSelector((state) => state.room.room?.isRunning ?? false)
+  const hasResult = useAppSelector((state) => state.room.result !== null)
   const isPlaying = isRunning && Boolean(game?.piece)
   useControls(isPlaying)
   if (!game) return null
+  // Before the first round. Afterwards the board shows how the last round ended.
+  const isWaiting = !isRunning && !hasResult && game.board.flat().every((cell) => cell === null)
 
   return (
     <div className={styles.field}>
       <div className={styles.board}>
         <Squares label="Your board" {...boardView(game.board, game.piece)} />
+        {isWaiting && (
+          <div className={styles.waiting}>
+            <Pile side="left" />
+          </div>
+        )}
       </div>
       <div className={styles.side}>
         <div className={styles.box}>

@@ -10,6 +10,11 @@
   list-style: none;
 }
 
+/* Smaller fields in a crowded room, so that they all fit beside the board. */
+.opponents:has(> :nth-child(5)) {
+  --square: calc(var(--board-square) * 0.22);
+}
+
 /* Same proportions as a board: 10 columns by 20 rows. */
 .spectrum {
   display: grid;
@@ -21,7 +26,7 @@
   overflow: hidden;
   border: 3px solid var(--outline);
   border-radius: 8px;
-  background: #fffdfb;
+  background: var(--surface);
 }
 
 .meter {
@@ -33,7 +38,7 @@
   overflow: hidden;
   border: 3px solid var(--outline);
   border-radius: 8px;
-  background: #fffdfb;
+  background: var(--surface);
 }
 
 .column {

@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
+import { GAME_MODES } from '../shared/protocol.ts'
 import { openConnection, leaveRoom } from './actions.ts'
+import cardStyles from './Card.module.css'
+import styles from './Home.module.css'
 import { JoinForm } from './JoinForm.tsx'
 import { Leaderboard } from './Leaderboard.tsx'
+import { MODE_TEXTS } from './modes.ts'
+import { Pile } from './Pile.tsx'
 import { useAppDispatch } from './store.ts'
 
 export const Home = () => {
@@ -16,11 +21,31 @@ export const Home = () => {
 
   return (
     <>
-      <JoinForm />
-      <p>
-        Or go to <code>/room/player_name</code>
-      </p>
-      <Leaderboard />
+      <div className={styles.cards}>
+        <section className={cardStyles.card}>
+          <h2>Game modes</h2>
+          <dl className={styles.modes}>
+            {GAME_MODES.map((mode) => (
+              <div key={mode}>
+                <dt>{MODE_TEXTS[mode].name}</dt>
+                <dd>{MODE_TEXTS[mode].description}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className={`${cardStyles.card} ${styles.join}`}>
+          <h2>Play</h2>
+          <JoinForm />
+          <p className={styles.hint}>
+            Or go to <code>/room/player_name</code>
+          </p>
+        </section>
+        <Leaderboard />
+      </div>
+      <div className={styles.scene}>
+        <Pile side="left" />
+        <Pile side="right" />
+      </div>
     </>
   )
 }

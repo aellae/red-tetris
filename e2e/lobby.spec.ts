@@ -96,6 +96,8 @@ test('the form on the home page joins a room, next to someone who typed the URL'
   await pig.getByLabel('Your name').fill('not.valid')
   await pig.getByRole('button', { name: 'Join' }).click()
   await expect(pig).toHaveURL('/')
+  await expect(pig.getByText('Use 1 to 16 letters')).toBeVisible()
+  await expect(pig.getByLabel('Your name')).toBeFocused()
   await pig.getByLabel('Your name').fill('piglet')
   await pig.getByLabel('Your name').press('Enter')
   await expect(pig).toHaveURL(`/${room}/piglet`)

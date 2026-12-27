@@ -180,6 +180,10 @@ The page connects by WebSocket from the start, without socket.io's usual HTTP ph
 
 Rotations follow the table in the subject. Each piece is drawn as a whole animal while it is intact. When a line clear cuts it, the remaining cells become plain blocks of the same colour.
 
+The same animals decorate the other screens: a pile on the home page and on the board before the first round (`piles.ts`), and one next to each player's name. They are only pictures, and the server knows nothing about them.
+
+Colours and the button, focus and error styles are shared: `index.css` defines them once for every screen. The join form uses the browser's own validation, but shows the messages itself, under each field.
+
 Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, SVG and `<table>`.
 
 Each game mode is a `Round`: `ClassicRound` covers classic, invisible and heavy gravity, and `TowersRound` covers towers. `Game` handles the players, the host and the timer, and doesn't know which mode is running.
