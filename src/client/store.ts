@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import type { Socket } from 'socket.io-client'
 import type { ClientToServerEvents, ServerToClientEvents } from '../shared/protocol.ts'
 import { gameReducer } from './gameSlice.ts'
+import { leaderboardReducer } from './leaderboardSlice.ts'
 import { opponentsReducer } from './opponentsSlice.ts'
 import { roomReducer } from './roomSlice.ts'
 
@@ -14,7 +15,12 @@ export type GameSocket = Pick<
 /** Thunks receive the socket as an argument, so components never touch it. */
 export const createStore = (socket: GameSocket) =>
   configureStore({
-    reducer: { room: roomReducer, game: gameReducer, opponents: opponentsReducer },
+    reducer: {
+      room: roomReducer,
+      game: gameReducer,
+      opponents: opponentsReducer,
+      leaderboard: leaderboardReducer,
+    },
     middleware: (getDefault) => getDefault({ thunk: { extraArgument: socket } }),
   })
 

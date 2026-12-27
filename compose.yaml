@@ -4,3 +4,10 @@ services:
     init: true
     ports:
       - "${PORT:-3000}:3000"
+    environment:
+      DB_PATH: /app/data/scores.db
+    volumes:
+      - scores:/app/data
+
+volumes:
+  scores:

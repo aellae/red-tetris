@@ -8,17 +8,22 @@ import type {
 import { Game } from './Game.ts'
 import { GameBroadcaster, type GameServer } from './GameBroadcaster.ts'
 import { GameError } from './GameError.ts'
+import type { ScoreStore } from './ScoreStore.ts'
 import { isInput, parseJoinRequest } from './validation.ts'
+
+const LEADERBOARD_SIZE = 10
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>
 
 /** All the games in progress by room name, and the link between them and the sockets. */
 export class Lobby {
   readonly #io: GameServer
+  readonly #scores: ScoreStore
   readonly #games = new Map<string, Game>()
 
-  constructor(io: GameServer) {
+  constructor(io: GameServer, scores: ScoreStore) {
     this.#io = io
+    this.#scores = scores
     io.on('connection', (socket) => this.#welcome(socket))
   }
 
@@ -29,6 +34,8 @@ export class Lobby {
   #welcome(socket: GameSocket): void {
     /** The game this socket plays in. A socket joins one room at most. */
     let game: Game | null = null
+
+    socket.emit('leaderboard', this.#scores.top(LEADERBOARD_SIZE))
 
     socket.on('room:join', (request: unknown, reply: unknown) => {
       if (typeof reply !== 'function') return
@@ -67,7 +74,21 @@ export class Lobby {
     game.on('change', () => {
       if (game.players.length === 0) this.#games.delete(room)
     })
+    game.on('over', () => this.#saveScores(game))
     return game
+  }
+
+  /** Nobody can join during a round, so everyone still here has played it. */
+  #saveScores(game: Game): void {
+    const played = game.players.filter(({ score }) => score > 0)
+    if (played.length === 0) return
+    try {
+      played.forEach(({ name, score }) => this.#scores.add({ name, score }))
+      this.#io.emit('leaderboard', this.#scores.top(LEADERBOARD_SIZE))
+    } catch (error) {
+      // A full disk must not end the games in progress.
+      console.error('Could not save scores', error)
+    }
   }
 }
 

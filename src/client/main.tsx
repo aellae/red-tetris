@@ -12,7 +12,7 @@ import { createStore } from './store.ts'
 const socket = io({ autoConnect: false })
 const store = createStore(socket)
 bindSocket(socket, store)
-bindPage(window, socket, store)
+bindPage(window, socket)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,12 +1,7 @@
 import { Route, Routes } from 'react-router'
 import styles from './App.module.css'
+import { Home } from './Home.tsx'
 import { Room } from './Room.tsx'
-
-const Home = () => (
-  <p>
-    Open <code>/room/player_name</code> to join a game.
-  </p>
-)
 
 export const App = () => (
   <main className={styles.page}>

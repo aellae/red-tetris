@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import type { JoinRefusal } from '../shared/protocol.ts'
 import { enterRoom, leaveRoom, requestJoin, startGame } from './actions.ts'
 import { Field } from './Field.tsx'
+import { Leaderboard } from './Leaderboard.tsx'
 import { Opponents } from './Opponents.tsx'
 import styles from './Room.module.css'
 import { useAppDispatch, useAppSelector } from './store.ts'
@@ -54,6 +55,7 @@ const Lobby = () => {
         </button>
       )}
       {!room.isRunning && !isHost && <p>Waiting for {room.host} to start</p>}
+      {!room.isRunning && <Leaderboard />}
     </div>
   )
 }

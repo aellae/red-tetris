@@ -73,10 +73,25 @@ const animals = (label: string) =>
     (image) => image.dataset.animal,
   )
 
-it('explains how to join on the home page, without connecting', () => {
-  const { socket } = renderAt('/')
-  expect(screen.getByText('/room/player_name')).toBeInTheDocument()
-  expect(socket.connect).not.toHaveBeenCalled()
+describe('home page', () => {
+  it('explains how to join and shows the best scores, without joining a room', () => {
+    const { socket, receive, unmount } = renderAt('/')
+    expect(screen.getByText('/room/player_name')).toBeInTheDocument()
+    expect(socket.connect).toHaveBeenCalledOnce()
+    receive('connect')
+    expect(socket.emit).not.toHaveBeenCalled()
+
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    receive('leaderboard', [
+      { name: 'pig', score: 300 },
+      { name: 'pig', score: 50 },
+    ])
+    const entries = screen.getAllByRole('listitem').map((item) => item.textContent)
+    expect(entries).toEqual(['pig 300', 'pig 50'])
+
+    unmount()
+    expect(socket.disconnect).toHaveBeenCalledOnce()
+  })
 })
 
 describe('joining', () => {
@@ -152,6 +167,14 @@ describe('lobby', () => {
 
     receive('room:state', roomState({ isRunning: true }))
     expect(screen.queryByText('pig wins!')).not.toBeInTheDocument()
+  })
+
+  it('shows the best scores between rounds only', () => {
+    const { receive } = renderJoined('/pond/duck')
+    receive('leaderboard', [{ name: 'pig', score: 300 }])
+    expect(screen.getByRole('list', { name: 'Best scores' })).toBeInTheDocument()
+    receive('room:state', roomState({ isRunning: true }))
+    expect(screen.queryByRole('list', { name: 'Best scores' })).not.toBeInTheDocument()
   })
 
   it('has no winner to announce after a solo game or a draw', () => {

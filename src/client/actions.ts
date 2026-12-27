@@ -2,6 +2,11 @@ import type { Input, JoinRequest } from '../shared/protocol.ts'
 import { entered, joined, left, refused } from './roomSlice.ts'
 import type { AppThunk } from './store.ts'
 
+/** Connects without joining a room, which is enough to receive the leaderboard. */
+export const openConnection = (): AppThunk => (_dispatch, _getState, socket) => {
+  socket.connect()
+}
+
 /** Connecting triggers the join: see `bindSocket`. */
 export const enterRoom =
   (request: JoinRequest): AppThunk =>

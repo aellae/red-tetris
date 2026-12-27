@@ -7,20 +7,25 @@ import type {
   JoinReply,
   OpponentSpectrum,
   RoomState,
+  ScoreEntry,
   ServerToClientEvents,
 } from '../shared/protocol.ts'
 import type { Lobby } from './Lobby.ts'
+import type { ScoreStore } from './ScoreStore.ts'
 import { startServer } from './server.ts'
 
 let port: number
 let lobby: Lobby
+let scores: ScoreStore
 
 beforeEach(async () => {
-  const server = await startServer(0, '/unused')
+  const server = await startServer({ port: 0, clientDir: '/unused', dbPath: ':memory:' })
   port = (server.http.address() as AddressInfo).port
   lobby = server.lobby
+  scores = server.scores
   return async () => {
     await server.io.close()
+    server.scores.close()
   }
 })
 
@@ -36,6 +41,7 @@ const newClient = () => {
     game?: GameState
     spectrums?: readonly OpponentSpectrum[]
     winner?: string | null
+    leaderboard?: readonly ScoreEntry[]
     gameStates: number
   } = { gameStates: 0 }
   socket.on('room:state', (state) => (seen.room = state))
@@ -45,6 +51,7 @@ const newClient = () => {
   })
   socket.on('game:spectrums', (spectrums) => (seen.spectrums = spectrums))
   socket.on('game:over', ({ winner }) => (seen.winner = winner))
+  socket.on('leaderboard', (entries) => (seen.leaderboard = entries))
   // Lets tests send what the types forbid, as a hostile client would.
   const sendRaw = (event: string, ...args: unknown[]) =>
     (socket as unknown as Socket).emit(event, ...args)
@@ -60,7 +67,7 @@ const joined = async (room: string, player: string) => {
 }
 
 it('rejects when the port is already in use', async () => {
-  await expect(startServer(port, '/unused')).rejects.toThrow('EADDRINUSE')
+  await expect(startServer({ port, clientDir: '/unused', dbPath: ':memory:' })).rejects.toThrow('EADDRINUSE')
 })
 
 describe('joining', () => {
@@ -182,5 +189,58 @@ describe('playing', () => {
     duck.sendRaw('room:join', { room: 'pond', player: 'x' }, 'not a function')
     duck.socket.emit('game:input', 'left')
     await vi.waitFor(() => expect(duck.seen.game!.piece!.x).toBe(x - 1))
+  })
+})
+
+describe('leaderboard', () => {
+  const dropMany = (client: ReturnType<typeof newClient>) => {
+    for (let i = 0; i < 60; i++) client.socket.emit('game:input', 'hardDrop')
+  }
+
+  it('is sent on connecting, before joining a room', async () => {
+    scores.add({ name: 'cow', score: 70 })
+    const visitor = newClient()
+    await vi.waitFor(() => expect(visitor.seen.leaderboard).toEqual([{ name: 'cow', score: 70 }]))
+  })
+
+  it('saves the scores of a finished round and tells everyone', async () => {
+    const visitor = newClient()
+    const duck = await joined('pond', 'duck')
+    const pig = await joined('pond', 'pig')
+    duck.socket.emit('game:start')
+    duck.socket.emit('game:input', 'softDrop')
+    await vi.waitFor(() => expect(duck.seen.game?.score).toBe(1))
+    dropMany(pig)
+    await vi.waitFor(() => expect(visitor.seen.leaderboard).toHaveLength(2))
+    expect(visitor.seen.leaderboard).toEqual([
+      { name: 'pig', score: pig.seen.game!.score },
+      { name: 'duck', score: 1 },
+    ])
+  })
+
+  it('leaves out players who left, and scores of zero', async () => {
+    const duck = await joined('pond', 'duck')
+    const pig = await joined('pond', 'pig')
+    duck.socket.emit('game:start')
+    pig.socket.emit('game:input', 'hardDrop')
+    await vi.waitFor(() => expect(pig.seen.game?.score).toBeGreaterThan(0))
+    pig.socket.close()
+    await vi.waitFor(() => expect(duck.seen.winner).toBe('duck'))
+    expect(scores.top(10)).toEqual([])
+  })
+
+  it('does not stop the game when saving fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => log.mockRestore())
+    const duck = await joined('pond', 'duck')
+    vi.spyOn(scores, 'add').mockImplementation(() => {
+      throw new Error('disk full')
+    })
+    duck.socket.emit('game:start')
+    dropMany(duck)
+    await vi.waitFor(() => expect(duck.seen.winner).toBeNull())
+    duck.socket.emit('game:start')
+    await vi.waitFor(() => expect(duck.seen.room?.isRunning).toBe(true))
+    expect(log).toHaveBeenCalledOnce()
   })
 })

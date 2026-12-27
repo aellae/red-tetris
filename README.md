@@ -44,7 +44,7 @@ Then open `http://localhost:3000/<room>/<player_name>`, for example <http://loca
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP and socket.io port |
-| `DB_PATH` | `./data/scores.db` | Leaderboard file (bonus) |
+| `DB_PATH` | `./data/scores.db` | Leaderboard file (bonus). Docker always keeps it in the `scores` volume |
 
 `.env` is ignored by git. Only `.env.example` is committed.
 
@@ -74,6 +74,10 @@ Then open `http://localhost:3000/<room>/<player_name>`, for example <http://loca
 | Hard drop | 2 per row |
 
 The score does not decide the winner: that is still the last player standing.
+
+### Leaderboard (bonus)
+
+The 10 best scores of all rooms are shown on the home page and between rounds. They are kept in an SQLite file. When a round ends, the score of everyone still in the room is saved, unless it is 0. There are no accounts, so the same name can appear several times.
 
 ## Architecture
 
@@ -116,6 +120,7 @@ HTTP serves only `index.html`, `bundle.js` and static assets. Everything else go
 | Server → client | `game:state` | The player's own board, current piece, next piece and score |
 | Server → client | `game:spectrums` | Name, column heights and score of each opponent |
 | Server → client | `game:over` | Winner, if there is one |
+| Server → client | `leaderboard` | The 10 best scores. Sent on connecting, and to everyone when scores are saved |
 
 The events are typed in [`src/shared/protocol.ts`](src/shared/protocol.ts). The server checks everything a client sends and ignores or refuses what is invalid. State is only sent to a player when it differs from what they were last sent.
 
@@ -150,7 +155,7 @@ Everything is drawn with HTML, CSS and PNG images. The subject forbids canvas, S
 Started only when the mandatory part is complete and working.
 
 - [x] **Scoring:** points for lines cleared and drops
-- [ ] **Leaderboard:** scores saved in SQLite
+- [x] **Leaderboard:** scores saved in SQLite
 - [ ] **Game modes:** invisible pieces and increased gravity, chosen by the host
 - [ ] **Functional reactive programming:** keyboard and socket events as [flyd](https://github.com/paldepind/flyd) streams
 - [ ] **Towers mode:** inspired by Tricky Towers. Pieces have real physics, so they can tilt, slide and fall off a narrow base, and the first stable tower to reach the target height wins

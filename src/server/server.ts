@@ -3,15 +3,19 @@ import { Server } from 'socket.io'
 import { createApp } from './app.ts'
 import type { GameServer } from './GameBroadcaster.ts'
 import { Lobby } from './Lobby.ts'
+import { ScoreStore } from './ScoreStore.ts'
+
+type Options = Readonly<{ port: number; clientDir: string; dbPath: string }>
 
 /** Starts HTTP and socket.io on one port. Closing the returned `io` stops both. */
-export async function startServer(port: number, clientDir: string) {
+export async function startServer({ port, clientDir, dbPath }: Options) {
   const http = createServer(createApp(clientDir))
   const io: GameServer = new Server(http)
-  const lobby = new Lobby(io)
+  const scores = new ScoreStore(dbPath)
+  const lobby = new Lobby(io, scores)
   await new Promise<void>((resolve, reject) => {
     http.once('error', reject)
     http.listen(port, resolve)
   })
-  return { http, io, lobby }
+  return { http, io, lobby, scores }
 }

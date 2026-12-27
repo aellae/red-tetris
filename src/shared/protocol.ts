@@ -25,6 +25,7 @@ export type OpponentSpectrum = Readonly<{
   spectrum: readonly number[]
   score: number
 }>
+export type ScoreEntry = Readonly<{ name: string; score: number }>
 export type GameResult = Readonly<{ winner: string | null }>
 
 export type ClientToServerEvents = {
@@ -38,4 +39,6 @@ export type ServerToClientEvents = {
   'game:state': (state: GameState) => void
   'game:spectrums': (spectrums: readonly OpponentSpectrum[]) => void
   'game:over': (result: GameResult) => void
+  /** Sent on connecting, and to everyone when a new score is saved. */
+  leaderboard: (entries: readonly ScoreEntry[]) => void
 }
